@@ -1,0 +1,18 @@
+{
+  "name": "sales-insights-agent",
+  "private": true,
+  "workspaces": [
+    "api",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:api": "pnpm --filter api dev",
+    "dev:frontend": "pnpm --filter frontend dev",
+    "build": "pnpm --filter api build && pnpm --filter frontend build",
+    "install:all": "pnpm install"
+  },
+  "devDependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
+  }
+} 

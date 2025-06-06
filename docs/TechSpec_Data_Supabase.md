@@ -103,6 +103,9 @@ Supabase will serve as the primary persistent data store for the Sales Insights 
 
 * **Row Level Security (RLS):** MANDATORY. Implement RLS policies on all tables...
 
+> **Prototype shortcut** – In local dev we dropped the FK `fk_users_auth` to simplify Gmail OAuth onboarding.  
+> In production, prefer linking `public.users.id` to `auth.users.id` via Supabase Auth admin APIs and restoring the FK.
+
 
 ### Example RLS Policy Snippet
 
