@@ -1,0 +1,45 @@
+{
+  "name": "sales-insights-agent-api",
+  "version": "1.0.0",
+  "description": "Sales Insights Agent Backend API",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "lint": "eslint src/**/*.ts",
+    "lint:fix": "eslint src/**/*.ts --fix",
+    "jobs:email": "tsx src/jobs/emailProcessor.ts",
+    "jobs:insights": "tsx src/jobs/insightProcessor.ts"
+  },
+  "keywords": [
+    "sales",
+    "insights",
+    "agent",
+    "api"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@fastify/cors": "^9.0.1",
+    "@supabase/supabase-js": "^2.39.0",
+    "axios": "^1.9.0",
+    "dotenv": "^16.3.1",
+    "fastify": "^4.24.3",
+    "googleapis": "^131.0.0",
+    "jsonrepair": "^3.1.0"
+  },
+  "devDependencies": {
+    "@types/axios": "^0.14.4",
+    "@types/node": "^20.10.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.1",
+    "@typescript-eslint/parser": "^6.13.1",
+    "eslint": "^8.54.0",
+    "tsx": "^4.6.0",
+    "typescript": "^5.3.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
