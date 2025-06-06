@@ -78,14 +78,14 @@ export interface ParsedGeminiResponse {
 }
 
 // Original simple function for backward compatibility
-export async function callGemini(req: GeminiRequest): Promise<string>;
+export async function callGeminiSimple(req: GeminiRequest): Promise<string>;
 // MCP-compatible overload
-export async function callGemini(
+export async function callGeminiMcp(
   conversationHistory: GeminiContent[],
   availableTools?: any[]
 ): Promise<ParsedGeminiResponse>;
 // Implementation
-export async function callGemini(
+async function callGeminiInternal(
   reqOrHistory: GeminiRequest | GeminiContent[],
   availableTools?: any[]
 ): Promise<string | ParsedGeminiResponse> {
@@ -112,31 +112,31 @@ export async function callGemini(
         },
       };
 
-      console.log('[callGemini] Sending payload to Gemini:', JSON.stringify(payload, null, 2));
+      console.log('[callGeminiSimple] Sending payload to Gemini:', JSON.stringify(payload, null, 2));
       
       const { data } = await axiosClient.post('', payload);
 
-      console.log('[callGemini] Received raw response from Gemini:', JSON.stringify(data, null, 2));
+      console.log('[callGeminiSimple] Received raw response from Gemini:', JSON.stringify(data, null, 2));
 
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
       tokensToday += req.maxTokens ?? 0;
       return text;
     } catch (error: any) {
-      console.error(`[callGemini] Error calling Gemini API. Status: ${error.response?.status}, Data: `, error.response?.data || error.message);
+      console.error(`[callGeminiSimple] Error calling Gemini API. Status: ${error.response?.status}, Data: `, error.response?.data || error.message);
       
       if (error.response) {
         // The request was made and the server responded with a status code
-        console.error('[callGemini] Gemini API Error Response Status:', error.response.status);
-        console.error('[callGemini] Gemini API Error Response Data:', JSON.stringify(error.response.data, null, 2));
-        console.error('[callGemini] Gemini API Error Response Headers:', JSON.stringify(error.response.headers, null, 2));
+        console.error('[callGeminiSimple] Gemini API Error Response Status:', error.response.status);
+        console.error('[callGeminiSimple] Gemini API Error Response Data:', JSON.stringify(error.response.data, null, 2));
+        console.error('[callGeminiSimple] Gemini API Error Response Headers:', JSON.stringify(error.response.headers, null, 2));
         throw new Error(`Gemini API Error: ${error.response.data?.error?.message || error.message} (Status: ${error.response.status})`);
       } else if (error.request) {
         // The request was made but no response was received
-        console.error('[callGemini] Gemini API No Response:', error.request);
+        console.error('[callGeminiSimple] Gemini API No Response:', error.request);
         throw new Error('Gemini API Error: No response received from Gemini.');
       } else {
         // Something happened in setting up the request that triggered an Error
-        console.error('[callGemini] Gemini API Request Setup Error:', error.message);
+        console.error('[callGeminiSimple] Gemini API Request Setup Error:', error.message);
         throw new Error(`Gemini API Error: ${error.message}`);
       }
     }
@@ -164,7 +164,7 @@ export async function callGemini(
         .pop();
       const userText = lastUserMessage?.parts?.[0]?.text || 'hello';
       
-      console.log('[callGemini] DEBUG MODE: Using simplified payload with text:', userText);
+      console.log('[callGeminiMcp] DEBUG MODE: Using simplified payload with text:', userText);
       
       requestBody = {
         contents: [{ role: 'user', parts: [{ text: userText }] }],
@@ -193,11 +193,11 @@ export async function callGemini(
       }
     }
 
-    console.log('[callGemini] Sending MCP payload to Gemini:', JSON.stringify(requestBody, null, 2));
+    console.log('[callGeminiMcp] Sending MCP payload to Gemini:', JSON.stringify(requestBody, null, 2));
 
     const { data } = await axiosClient.post('', requestBody);
 
-    console.log('[callGemini] Received raw MCP response from Gemini:', JSON.stringify(data, null, 2));
+    console.log('[callGeminiMcp] Received raw MCP response from Gemini:', JSON.stringify(data, null, 2));
 
     const candidate = data.candidates?.[0];
     if (!candidate) {
@@ -210,7 +210,7 @@ export async function callGemini(
     // Check if response contains a function call
     const functionCallPart = parts.find((part: any) => part.functionCall);
     if (functionCallPart) {
-      console.log('[callGemini] Gemini returned function call:', JSON.stringify(functionCallPart, null, 2));
+      console.log('[callGeminiMcp] Gemini returned function call:', JSON.stringify(functionCallPart, null, 2));
       return {
         functionCall: {
           name: functionCallPart.functionCall.name,
@@ -222,7 +222,7 @@ export async function callGemini(
     // Otherwise, return text response
     const textPart = parts.find((part: any) => part.text);
     if (textPart) {
-      console.log('[callGemini] Gemini returned text response:', textPart.text);
+      console.log('[callGeminiMcp] Gemini returned text response:', textPart.text);
       tokensToday += 1024; // Estimate token usage
       return {
         text: textPart.text
@@ -231,22 +231,34 @@ export async function callGemini(
 
     throw new Error('No valid response content from Gemini');
   } catch (error: any) {
-    console.error(`[callGemini] Error calling Gemini MCP API. Status: ${error.response?.status}, Data: `, error.response?.data || error.message);
+    console.error(`[callGeminiMcp] Error calling Gemini MCP API. Status: ${error.response?.status}, Data: `, error.response?.data || error.message);
     
     if (error.response) {
       // The request was made and the server responded with a status code
-      console.error('[callGemini] Gemini MCP API Error Response Status:', error.response.status);
-      console.error('[callGemini] Gemini MCP API Error Response Data:', JSON.stringify(error.response.data, null, 2));
-      console.error('[callGemini] Gemini MCP API Error Response Headers:', JSON.stringify(error.response.headers, null, 2));
+      console.error('[callGeminiMcp] Gemini MCP API Error Response Status:', error.response.status);
+      console.error('[callGeminiMcp] Gemini MCP API Error Response Data:', JSON.stringify(error.response.data, null, 2));
+      console.error('[callGeminiMcp] Gemini MCP API Error Response Headers:', JSON.stringify(error.response.headers, null, 2));
       throw new Error(`Gemini MCP API Error: ${error.response.data?.error?.message || error.message} (Status: ${error.response.status})`);
     } else if (error.request) {
       // The request was made but no response was received
-      console.error('[callGemini] Gemini MCP API No Response:', error.request);
+      console.error('[callGeminiMcp] Gemini MCP API No Response:', error.request);
       throw new Error('Gemini MCP API Error: No response received from Gemini.');
     } else {
       // Something happened in setting up the request that triggered an Error
-      console.error('[callGemini] Gemini MCP API Request Setup Error:', error.message);
+      console.error('[callGeminiMcp] Gemini MCP API Request Setup Error:', error.message);
       throw new Error(`Gemini MCP API Error: ${error.message}`);
     }
   }
-} 
+}
+
+// Exported functions calling the internal implementation
+export async function callGeminiSimple(req: GeminiRequest): Promise<string> {
+  return callGeminiInternal(req) as Promise<string>;
+}
+
+export async function callGeminiMcp(
+  conversationHistory: GeminiContent[],
+  availableTools?: any[]
+): Promise<ParsedGeminiResponse> {
+  return callGeminiInternal(conversationHistory, availableTools) as Promise<ParsedGeminiResponse>;
+}
