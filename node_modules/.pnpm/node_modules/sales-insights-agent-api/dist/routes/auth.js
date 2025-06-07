@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { createOAuth2Client, generateAuthUrl, exchangeCodeForTokens, getUserInfo, createUserProfile, storeGmailTokens, getGmailTokens, createSupabaseAdmin, } from '../lib/googleAuth.js';
 // Encryption utilities for Gmail tokens
 class TokenEncryption {

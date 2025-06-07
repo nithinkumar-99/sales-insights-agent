@@ -119,7 +119,7 @@ function extractNameFromEmailHeader(headerValue: string): string | undefined {
   if (!headerValue) return undefined;
   
   const nameMatch = headerValue.match(/^([^<]+)<.*>$/);
-  if (nameMatch) {
+  if (nameMatch && nameMatch[1]) {
     return nameMatch[1].trim().replace(/^["']|["']$/g, ''); // Remove quotes
   }
   
@@ -226,15 +226,26 @@ export async function mcpFetchEmails(
         const emailContext: EmailContextModel = {
           gmail_message_id: messageData.id!,
           gmail_thread_id: messageData.threadId!,
-          subject: subjectHeader || undefined,
           from_address: fromAddresses[0] || '',
-          from_name: extractNameFromEmailHeader(fromHeader),
           to_addresses: toAddresses,
-          cc_addresses: ccAddresses.length > 0 ? ccAddresses : undefined,
           date_received_iso: dateReceivedIso,
           body_text_plain: bodyText,
-          attachments_summary: attachments.length > 0 ? attachments : undefined,
         };
+
+        // Add optional fields only if they have values
+        if (subjectHeader.trim()) {
+          emailContext.subject = subjectHeader.trim();
+        }
+        const fromName = extractNameFromEmailHeader(fromHeader);
+        if (fromName) {
+          emailContext.from_name = fromName;
+        }
+        if (ccAddresses.length > 0) {
+          emailContext.cc_addresses = ccAddresses;
+        }
+        if (attachments.length > 0) {
+          emailContext.attachments_summary = attachments;
+        }
 
         emailContextModels.push(emailContext);
       } catch (messageError) {

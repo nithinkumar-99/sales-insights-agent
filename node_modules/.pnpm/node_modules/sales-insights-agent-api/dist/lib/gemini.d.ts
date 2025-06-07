@@ -27,6 +27,8 @@ export interface ParsedGeminiResponse {
         args: any;
     };
 }
+export declare function callGeminiSimple(req: GeminiRequest): Promise<string>;
+export declare function callGeminiMcp(conversationHistory: GeminiContent[], availableTools?: any[]): Promise<ParsedGeminiResponse>;
 export declare function callGemini(req: GeminiRequest): Promise<string>;
 export declare function callGemini(conversationHistory: GeminiContent[], availableTools?: any[]): Promise<ParsedGeminiResponse>;
 //# sourceMappingURL=gemini.d.ts.map

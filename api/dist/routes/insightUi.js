@@ -1,11 +1,12 @@
 import { createSupabaseAdmin } from '../lib/googleAuth.js';
 import { callGemini } from '../lib/gemini.js';
-import { get_new_leads, getNewLeadsToolDefinition, get_action_items, getActionItemsToolDefinition } from '../lib/mcp_tools.js';
+import { get_new_leads, getNewLeadsToolDefinition, get_action_items, getActionItemsToolDefinition, get_urgent_followups, getUrgentFollowupsToolDefinition } from '../lib/mcp_tools.js';
 const supabase = createSupabaseAdmin();
 // Available MCP Tools
 const availableMcpTools = [
     getNewLeadsToolDefinition,
     getActionItemsToolDefinition,
+    getUrgentFollowupsToolDefinition,
     // ... add other tool definitions here
 ];
 export async function insightUiRoutes(fastify) {
@@ -205,7 +206,7 @@ export async function insightUiRoutes(fastify) {
     }, async (request, reply) => {
         try {
             const { userId, fullHistory } = request.body;
-            const supabase = fastify.supabase; // Access Supabase client
+            // Use the imported supabase instance
             if (!fullHistory || fullHistory.length === 0) {
                 request.log.error('[MCP AGENT] Received empty or no history from client.');
                 return reply.status(400).send({
@@ -256,7 +257,13 @@ export async function insightUiRoutes(fastify) {
                                         function: { name: 'display_action_item_list', arguments: JSON.stringify({ actionItems: toolRawData }) }
                                     }];
                             }
-                            // Add similar blocks for other tools like urgent_followups
+                            else if (calledToolName === getUrgentFollowupsToolDefinition.name && Array.isArray(toolRawData) && toolRawData.length > 0) {
+                                request.log.info('[MCP AGENT] Attaching frontend tool_call for display_urgent_followups to Gemini text response.');
+                                assistantResponsePayload.tool_calls = [{
+                                        id: `frontend_tool_${Date.now()}`, type: 'function',
+                                        function: { name: 'display_urgent_followup_list', arguments: JSON.stringify({ urgentFollowups: toolRawData }) }
+                                    }];
+                            }
                         }
                     }
                     finalResponseForClient = assistantResponsePayload;
@@ -279,6 +286,9 @@ export async function insightUiRoutes(fastify) {
                         else if (fnCall.name === getActionItemsToolDefinition.name) {
                             // const castedArgs = fnCall.args as { contact_name?: string }; // If get_action_items took args
                             toolResultData = await get_action_items(supabase, userId /*, castedArgs */);
+                        }
+                        else if (fnCall.name === getUrgentFollowupsToolDefinition.name) {
+                            toolResultData = await get_urgent_followups(supabase, userId);
                         }
                         else {
                             toolFunctionFoundAndExecuted = false;

@@ -82,7 +82,7 @@ export async function getUserInfo(accessToken) {
     const oauth2Client = createOAuth2Client();
     oauth2Client.setCredentials({ access_token: accessToken });
     const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
-    const { data } = await oauth2.userinfo.get({ access_token: accessToken });
+    const { data } = await oauth2.userinfo.get();
     return {
         id: data.id,
         email: data.email,
@@ -142,7 +142,11 @@ export async function getGmailTokens(supabaseAdmin, userId) {
             ? TokenEncryption.decrypt(user.gmail_refresh_token)
             : undefined;
         const expiry = user.gmail_token_expiry ? new Date(user.gmail_token_expiry) : undefined;
-        return { accessToken, refreshToken, expiry };
+        return {
+            accessToken,
+            refreshToken: refreshToken || undefined,
+            expiry
+        };
     }
     catch (error) {
         throw new Error(`Failed to decrypt Gmail tokens: ${error}`);

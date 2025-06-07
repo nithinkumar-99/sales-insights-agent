@@ -77,14 +77,7 @@ export interface ParsedGeminiResponse {
   };
 }
 
-// Original simple function for backward compatibility
-export async function callGeminiSimple(req: GeminiRequest): Promise<string>;
-// MCP-compatible overload
-export async function callGeminiMcp(
-  conversationHistory: GeminiContent[],
-  availableTools?: any[]
-): Promise<ParsedGeminiResponse>;
-// Implementation
+// Internal implementation function
 async function callGeminiInternal(
   reqOrHistory: GeminiRequest | GeminiContent[],
   availableTools?: any[]
@@ -261,4 +254,17 @@ export async function callGeminiMcp(
   availableTools?: any[]
 ): Promise<ParsedGeminiResponse> {
   return callGeminiInternal(conversationHistory, availableTools) as Promise<ParsedGeminiResponse>;
+}
+
+// Unified callGemini function with overloads for backward compatibility
+export async function callGemini(req: GeminiRequest): Promise<string>;
+export async function callGemini(
+  conversationHistory: GeminiContent[],
+  availableTools?: any[]
+): Promise<ParsedGeminiResponse>;
+export async function callGemini(
+  reqOrHistory: GeminiRequest | GeminiContent[],
+  availableTools?: any[]
+): Promise<string | ParsedGeminiResponse> {
+  return callGeminiInternal(reqOrHistory, availableTools);
 }

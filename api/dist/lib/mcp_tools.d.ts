@@ -45,4 +45,26 @@ export declare const getActionItemsToolDefinition: {
     };
 };
 export declare function get_action_items(supabase: SupabaseClient, userId: string): Promise<ActionItemForTool[]>;
+export interface UrgentFollowupContent {
+    reason_for_urgency?: string;
+    urgency_score?: number;
+    contact_name?: string;
+    follow_up_action?: string;
+    deadline?: string;
+}
+export interface UrgentFollowupForTool {
+    id: string;
+    email_id: string | null;
+    created_at: string;
+    content: UrgentFollowupContent;
+}
+export declare const getUrgentFollowupsToolDefinition: {
+    name: string;
+    description: string;
+    parameters: {
+        type: string;
+        properties: {};
+    };
+};
+export declare function get_urgent_followups(supabase: SupabaseClient, userId: string): Promise<UrgentFollowupForTool[]>;
 //# sourceMappingURL=mcp_tools.d.ts.map

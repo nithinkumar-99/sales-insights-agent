@@ -1,5 +1,5 @@
 import { FastifyPluginAsync } from 'fastify';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import {
   createOAuth2Client,
   generateAuthUrl,

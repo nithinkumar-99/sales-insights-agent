@@ -105,4 +105,47 @@ export async function get_action_items(supabase, userId) {
         content: item.content, // Ensure mapping/structure
     }));
 }
+export const getUrgentFollowupsToolDefinition = {
+    name: 'get_urgent_followups',
+    description: 'Fetches new, unread urgent follow-ups for the current user. Returns a list of urgent follow-ups or a message if none are found.',
+    parameters: {
+        type: 'object',
+        properties: {
+        // No specific parameters required by the LLM for this version
+        },
+        // required: []
+    },
+};
+export async function get_urgent_followups(supabase, userId) {
+    console.log(`[MCP Tool: get_urgent_followups] Called for userId: ${userId}`);
+    const { data: followupsData, error } = await supabase
+        .from('insights')
+        .select('id, email_id, content, created_at')
+        .eq('user_id', userId)
+        .eq('insight_type', 'urgent_follow_up')
+        .eq('is_new_for_user', true)
+        .order('created_at', { ascending: false })
+        .limit(10);
+    if (error) {
+        console.error('[MCP Tool: get_urgent_followups] Supabase error:', error);
+        return [];
+    }
+    if (!followupsData || followupsData.length === 0) {
+        console.log('[MCP Tool: get_urgent_followups] No new urgent follow-ups found.');
+        return [];
+    }
+    const followupIds = followupsData.map(item => item.id);
+    await supabase
+        .from('insights')
+        .update({ is_new_for_user: false, updated_at: new Date().toISOString() })
+        .in('id', followupIds)
+        .eq('user_id', userId);
+    console.log(`[MCP Tool: get_urgent_followups] Found ${followupsData.length} items.`);
+    return followupsData.map(item => ({
+        id: item.id,
+        email_id: item.email_id,
+        created_at: item.created_at,
+        content: item.content,
+    }));
+}
 //# sourceMappingURL=mcp_tools.js.map

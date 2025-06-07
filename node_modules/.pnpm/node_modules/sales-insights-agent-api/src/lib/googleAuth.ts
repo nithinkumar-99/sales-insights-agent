@@ -123,7 +123,7 @@ export async function exchangeCodeForTokens(
       token_type: tokens.token_type || 'Bearer',
       scope: tokens.scope || 'https://www.googleapis.com/auth/gmail.readonly',
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error('Google token error', error?.response?.data ?? error);
     throw error;
   }
@@ -135,14 +135,19 @@ export async function getUserInfo(accessToken: string): Promise<GoogleUserInfo> 
   oauth2Client.setCredentials({ access_token: accessToken });
   
   const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
-  const { data } = await oauth2.userinfo.get({ access_token: accessToken });
+  const { data } = await oauth2.userinfo.get();
   
-  return {
+  const userInfo: GoogleUserInfo = {
     id: data.id!,
     email: data.email!,
     name: data.name ?? null,
-    picture: data.picture,
   };
+  
+  if (data.picture) {
+    userInfo.picture = data.picture;
+  }
+  
+  return userInfo;
 }
 
 // Create or get user profile in Supabase
@@ -211,7 +216,19 @@ export async function getGmailTokens(
       : undefined;
     const expiry = user.gmail_token_expiry ? new Date(user.gmail_token_expiry) : undefined;
 
-    return { accessToken, refreshToken, expiry };
+    const result: { accessToken: string; refreshToken?: string; expiry?: Date } = {
+      accessToken,
+    };
+    
+    if (refreshToken) {
+      result.refreshToken = refreshToken;
+    }
+    
+    if (expiry) {
+      result.expiry = expiry;
+    }
+    
+    return result;
   } catch (error) {
     throw new Error(`Failed to decrypt Gmail tokens: ${error}`);
   }

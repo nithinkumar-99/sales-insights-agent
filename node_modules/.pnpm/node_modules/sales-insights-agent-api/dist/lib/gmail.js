@@ -83,7 +83,7 @@ function extractNameFromEmailHeader(headerValue) {
     if (!headerValue)
         return undefined;
     const nameMatch = headerValue.match(/^([^<]+)<.*>$/);
-    if (nameMatch) {
+    if (nameMatch && nameMatch[1]) {
         return nameMatch[1].trim().replace(/^["']|["']$/g, ''); // Remove quotes
     }
     return undefined;
@@ -173,15 +173,24 @@ export async function mcpFetchEmails(supabaseAdmin, userId, max = 10) {
                 const emailContext = {
                     gmail_message_id: messageData.id,
                     gmail_thread_id: messageData.threadId,
-                    subject: subjectHeader || undefined,
                     from_address: fromAddresses[0] || '',
-                    from_name: extractNameFromEmailHeader(fromHeader),
                     to_addresses: toAddresses,
-                    cc_addresses: ccAddresses.length > 0 ? ccAddresses : undefined,
                     date_received_iso: dateReceivedIso,
                     body_text_plain: bodyText,
-                    attachments_summary: attachments.length > 0 ? attachments : undefined,
                 };
+                // Add optional fields only if they have values
+                if (subjectHeader.trim()) {
+                    emailContext.subject = subjectHeader.trim();
+                }
+                if (extractNameFromEmailHeader(fromHeader)) {
+                    emailContext.from_name = extractNameFromEmailHeader(fromHeader);
+                }
+                if (ccAddresses.length > 0) {
+                    emailContext.cc_addresses = ccAddresses;
+                }
+                if (attachments.length > 0) {
+                    emailContext.attachments_summary = attachments;
+                }
                 emailContextModels.push(emailContext);
             }
             catch (messageError) {
