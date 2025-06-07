@@ -1,100 +1,300 @@
-# System Architecture Overview: Sales Insights Agent
+# Sales Insights Agent - System Architecture Overview
 
-## 1. Components Diagram
+## Executive Summary
 
-```mermaid
-classDef infra fill:#eaf;
-graph TD
-    Q[Message Queue / Job Broker]:::infra;
-    A[User via assistant-ui.com Frontend] -- HTTPS --> B(Backend Application Server);
-    B -- OAuth 2.0 / MCP --> C(Gmail API);
-    B -- Publishes Jobs --> Q
-    Q -- Triggers --> D(Google Gemini API);
-    B -- SQL / REST --> E(Supabase Database);
-    F[assistant-ui.com Library] --> A;
+The Sales Insights Agent is a comprehensive AI-powered platform that analyzes Gmail emails to extract actionable business intelligence. The system automatically identifies new leads, action items, and urgent follow-ups, presenting them through an intuitive chat interface powered by Google's Gemini AI.
 
-    subgraph "Browser (Client-Side)"
-        A
-        F
-    end
+## 🏗️ High-Level Architecture
 
-    subgraph "Cloud Infrastructure"
-        B
-        C
-        D
-        E
-    end
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Sales Insights Agent                         │
+├─────────────────────────────────────────────────────────────────┤
+│  Frontend (React + TypeScript)                                 │
+│  ├── Assistant-UI Chat Interface                               │
+│  ├── Insight Visualization Components                          │
+│  ├── TanStack Query State Management                           │
+│  └── Tailwind CSS + Heroicons UI                              │
+├─────────────────────────────────────────────────────────────────┤
+│  Backend API (Fastify + TypeScript)                           │
+│  ├── Authentication Routes (Google OAuth2)                     │
+│  ├── Insight Management Routes                                 │
+│  ├── Email Processing Routes                                   │
+│  ├── Gemini AI Integration (MCP Support)                      │
+│  └── Background Job Processors                                 │
+├─────────────────────────────────────────────────────────────────┤
+│  Data Layer (Supabase PostgreSQL)                             │
+│  ├── Users & Encrypted OAuth Tokens                           │
+│  ├── Email Message Storage                                     │
+│  ├── Extracted Insights Repository                             │
+│  └── Real-time Subscriptions                                   │
+├─────────────────────────────────────────────────────────────────┤
+│  External Integrations                                         │
+│  ├── Gmail API (OAuth2 + Message Fetching)                    │
+│  ├── Google Gemini AI (Analysis + MCP Tools)                  │
+│  └── Google Cloud OAuth2 (Authentication)                     │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-## 2. Component Descriptions
+## 🔧 Core Components
 
-* **User (via `assistant-ui.com` Frontend):**
-    * Interacts with the system through a web interface built using the `assistant-ui.com` library.
-    * Initiates requests, views chat history, receives structured data displays, and interacts with "Tool UIs" and "Quick Action" buttons.
-* **`assistant-ui.com` Library:**
-    * Provides the chat UX components, message rendering, input handling, thread display, and mechanisms for rendering "Tool UIs" and interactive elements.
-    * Manages frontend state for dynamic elements like badges on "Quick Action" buttons when integrated into a React application.
-* **Backend Application Server (e.g., Node.js, Python/FastAPI):**
-    * **Orchestration Hub:** Manages all application logic.
-    * **Authentication & Session Management:** Handles user authentication (integrates with Supabase Auth).
-    * **Gmail Model-Context-Protocol (MCP) Server Implementation:** Acts as the MCP server for Gmail interaction. Fetches emails, parses them, and structures them according to the defined Model.
-    * **Gemini API Client:** Formulates requests to Google's Gemini API (REST) using structured prompt templates. Securely manages API keys.
-    * **Supabase Client:** Interfaces with Supabase for all CRUD operations (user data, email data, insights, conversation logs).
-    * **API Endpoints:** Exposes APIs for the `assistant-ui.com` frontend (e.g., for sending messages, fetching state for dynamic UI elements like badges on "Quick Action" buttons).
-    * **Background Processing Engine:** Handles periodic email fetching and initial analysis by Gemini.
-* **Gmail API (via MCP):**
-    * Accessed securely using OAuth 2.0.
-    * The MCP layer on the Backend Application Server acts as the interface, exposing Gmail data and actions as "tools" or structured data for the LLM.
-    * Provides raw email data (headers, body, attachments metadata).
-* **Google Gemini API (REST):**
-    * Performs advanced NLP tasks: email analysis, insight extraction, summarization, lead identification, action item detection.
-    * Receives input (MCP-structured email data, raw text, prompt templates) from the Backend Server.
-    * Returns structured data (e.g., JSON) to the Backend Server.
-* **Supabase Database (Cloud SQL):**
-    * **Data Persistence:** Stores all application data:
-        * User accounts and credentials (leveraging Supabase Auth).
-        * OAuth tokens for Gmail access (encrypted).
-        * Processed email metadata and content (or references).
-        * Extracted insights (leads, actions, summaries, sentiments, etc.).
-        * Conversation logs between users and the agent.
-        * User feedback and preferences.
-        * Configuration for MCP models (if dynamic).
-    * **Relational Data Store:** Enables complex queries for insights and reporting.
-    * Provides RESTful APIs via PostgREST for data access if needed, alongside direct SQL.
+### 1. Frontend Application (React + TypeScript)
 
-## 3. Core Data & Control Flow (Reactive User Query Example)
+**Technology Stack:**
+- React 18 with TypeScript for type safety
+- Vite 6 for fast development and optimized builds
+- Tailwind CSS 4 for modern, responsive styling
+- Assistant-UI for conversational interface
+- TanStack Query for state management and API caching
 
-1. **User Input:** User types a query (e.g., "Any new leads today?") or clicks a "Quick Action" button (e.g., "View New Leads") in the `assistant-ui.com` interface.
-2. **Frontend to Backend:** The frontend sends the query/command to the Backend Application Server.
-3. **Backend Logic:**
-    * The Backend Server interprets the query/command.
-    * It queries Supabase for pre-processed leads associated with the user, filtered for "today" (or relevant criteria).
-    * If further LLM analysis is needed on the retrieved leads (e.g., for summarization or re-ranking based on query nuances), it prepares data and calls the Gemini API.
-4. **Gemini API (if called):** Processes the data and returns structured results.
-5. **Backend Response Prep:** The Backend Server formats the final response (from Supabase data and/or Gemini output), potentially preparing a "Tool Call" for `assistant-ui.com`.
-6. **Backend to Frontend:** The Backend Server sends the structured response / tool call back to the `assistant-ui.com` frontend.
-7. **UI Rendering:** `assistant-ui.com` renders the response, using specific "Tool UIs" (custom React components) to display lists of leads with properties.
+**Key Features:**
+- **Chat Interface**: AI-powered conversational interface using Assistant-UI
+- **Tool Components**: Custom React components for displaying insights
+- **Responsive Design**: Mobile-first design with Tailwind CSS
+- **Real-time Updates**: Live insight counts and notifications
+- **Type Safety**: Comprehensive TypeScript interfaces
 
-## 4. Core Data & Control Flow (Backend Email Processing - ongoing)
+**Component Architecture:**
+```
+src/
+├── components/
+│   └── SuggestionChips.tsx     # Quick action buttons
+├── tools/
+│   ├── LeadListComponent.tsx   # New lead visualization
+│   ├── ActionItemListComponent.tsx  # Action item display
+│   └── UrgentFollowupListComponent.tsx  # Urgent item alerts
+├── App.tsx                     # Main application shell
+└── main.tsx                    # React DOM entry point
+```
 
-1. **Scheduled/Triggered Fetch:** The Backend Application Server periodically (or via Gmail Push Notifications if implemented in a later phase) fetches new emails for authenticated users via the Gmail API (using its MCP server logic).
-2. **MCP Processing:** Emails are processed by the MCP layer: structured data is extracted according to the defined model.
-3. **Initial Gemini Analysis:** The backend sends the MCP-structured data and email text to the Gemini API with prompts designed for initial insight extraction (e.g., lead flagging, urgency detection, action item identification, summarization).
-4. **Data Storage:** Gemini's structured output (insights) is stored in Supabase, linked to the user and the specific email. `is_new_for_user` flag is set to `true`.
-5. **Badge Update Trigger (Indirect):** The storage of new insights in Supabase with `is_new_for_user=true` means that when the frontend polls its dedicated endpoint for new insight counts, these new insights will be included in the count, thereby updating badges on "Quick Action" buttons.
+### 2. Backend API Server (Fastify + TypeScript)
 
-## 5. Key Principles for Cursor
+**Technology Stack:**
+- Fastify web framework for high performance
+- TypeScript with strict null checks
+- Supabase client for database operations
+- Google APIs for Gmail and OAuth2
+- Axios for external API communication
 
-* Strict adherence to the `assistant-ui.com` framework for UI development.
-* All Gmail interaction MUST be routed through an MCP layer implemented on the Backend Application Server.
-* Gemini API calls MUST be made from the Backend Application Server, not the client. API keys MUST be secured on the backend.
-* Supabase is the mandated database. Leverage its features (Auth, PostgREST, SQL, RLS) appropriately.
-* The UI is reactive; proactive elements are limited to "Quick Action" button badges indicating new backend-processed data, which the user then chooses to view.
+**Route Structure:**
+```
+src/routes/
+├── auth.ts          # Google OAuth2 authentication flow
+├── insightUi.ts     # Insight management and chat endpoints
+├── emailDev.ts      # Development email processing
+└── health.ts        # System health monitoring
+```
 
+**Core Libraries:**
+```
+src/lib/
+├── gemini.ts        # Unified Gemini AI integration
+├── gmail.ts         # Gmail API wrapper with error handling
+├── googleAuth.ts    # OAuth2 client management
+├── mcp_tools.ts     # MCP tool definitions for AI
+└── supabase.ts      # Database client configuration
+```
 
-### Scalability & Observability Addendum
+**Background Processing:**
+```
+src/jobs/
+├── emailProcessor.ts    # Gmail message fetching and storage
+└── insightProcessor.ts  # AI-powered insight extraction
+```
 
-* **Horizontal scaling:** Backend & worker pods run stateless; session persisted in Supabase / JWT.  
-* **Message queue (`Q`)** enables fan‑out processing of high‑volume email fetch + LLM jobs (e.g., Google Pub/Sub, AWS SQS).  
-* **Observability stack:** OpenTelemetry tracing → Grafana/Loki; structured JSON logs with request‑id propagate across services.  
-* **SLOs:**  P95 tool‑call latency ≤ 1.5 s; daily email throughput baseline 50k, stress 250k.
+### 3. Database Layer (Supabase PostgreSQL)
+
+**Schema Design:**
+
+**Users Table:**
+```sql
+users (
+  id: UUID PRIMARY KEY,
+  email: TEXT UNIQUE NOT NULL,
+  name: TEXT,
+  gmail_access_token: TEXT (encrypted),
+  gmail_refresh_token: TEXT (encrypted),
+  gmail_token_expiry: TIMESTAMP,
+  created_at: TIMESTAMP,
+  updated_at: TIMESTAMP
+)
+```
+
+**Emails Table:**
+```sql
+emails (
+  id: UUID PRIMARY KEY,
+  user_id: UUID REFERENCES users(id),
+  gmail_message_id: TEXT UNIQUE,
+  thread_id: TEXT,
+  subject: TEXT,
+  from_email: TEXT,
+  to_email: TEXT,
+  body_text: TEXT,
+  body_html: TEXT,
+  received_at: TIMESTAMP,
+  created_at: TIMESTAMP
+)
+```
+
+**Insights Table:**
+```sql
+insights (
+  id: UUID PRIMARY KEY,
+  user_id: UUID REFERENCES users(id),
+  email_id: UUID REFERENCES emails(id),
+  insight_type: TEXT CHECK (insight_type IN ('new_lead', 'action_item', 'urgent_follow_up')),
+  content: JSONB,
+  is_new_for_user: BOOLEAN DEFAULT true,
+  created_at: TIMESTAMP,
+  updated_at: TIMESTAMP
+)
+```
+
+### 4. AI Integration (Google Gemini)
+
+**Unified Gemini Interface:**
+- **Simple Requests**: Direct prompt-response for basic analysis
+- **MCP Conversations**: Multi-turn conversations with tool support
+- **Function Calling**: Structured tool execution for insight retrieval
+
+**MCP Tools:**
+- `get_new_leads`: Fetch and mark new sales leads as viewed
+- `get_action_items`: Retrieve pending action items
+- `get_urgent_followups`: Get time-sensitive follow-up items
+
+**Implementation:**
+```typescript
+// Unified function with overloads
+export async function callGemini(req: GeminiRequest): Promise<string>;
+export async function callGemini(
+  history: GeminiContent[], 
+  tools?: any[]
+): Promise<string | ParsedGeminiResponse>;
+```
+
+### 5. Authentication & Security
+
+**OAuth2 Flow:**
+1. User initiates Gmail connection via `/api/auth/google/initiate`
+2. Redirect to Google consent screen
+3. Callback handling at `/api/auth/google/callback`
+4. Token encryption and secure storage in Supabase
+
+**Security Features:**
+- **Token Encryption**: AES-256-GCM encryption for OAuth tokens
+- **Environment Isolation**: Separate dev/prod configurations
+- **CORS Protection**: Configurable cross-origin policies
+- **Input Validation**: Fastify schema validation
+- **Error Sanitization**: Production error message filtering
+
+## 🔄 Data Flow Architecture
+
+### 1. Email Processing Pipeline
+
+```
+Gmail API → Email Processor → Supabase Storage → Insight Processor → Gemini AI → Structured Insights
+```
+
+**Detailed Flow:**
+1. **Email Fetching**: Background job fetches recent Gmail messages
+2. **Storage**: Messages stored in Supabase with metadata
+3. **AI Analysis**: Gemini AI analyzes email content for insights
+4. **Extraction**: Structured data extraction (leads, actions, urgency)
+5. **Storage**: Insights stored with user association and type classification
+
+### 2. Real-time Insight Delivery
+
+```
+User Query → Chat Interface → API Endpoint → MCP Tool → Database Query → AI Response → UI Update
+```
+
+**Interaction Flow:**
+1. **User Input**: Natural language query via chat interface
+2. **AI Processing**: Gemini determines appropriate tool to call
+3. **Tool Execution**: MCP tool fetches relevant insights from database
+4. **Response Generation**: AI formats response with insight data
+5. **UI Rendering**: Custom React components display structured insights
+
+### 3. Authentication Flow
+
+```
+Frontend → OAuth Initiate → Google Consent → Callback → Token Exchange → Encryption → Storage
+```
+
+**Security Flow:**
+1. **Initiation**: User starts OAuth flow with email parameter
+2. **Consent**: Redirect to Google for permission granting
+3. **Callback**: Authorization code received at callback endpoint
+4. **Exchange**: Code exchanged for access/refresh tokens
+5. **Encryption**: Tokens encrypted using AES-256-GCM
+6. **Storage**: Encrypted tokens stored in Supabase users table
+
+## 🚀 Deployment Architecture
+
+### Development Environment
+- **Frontend**: Vite dev server on port 5173
+- **Backend**: Fastify server on port 4000
+- **Database**: Supabase cloud instance
+- **Hot Reload**: Both frontend and backend support live reloading
+
+### Production Considerations
+- **Build Process**: TypeScript compilation and Vite bundling
+- **Environment Variables**: Comprehensive configuration management
+- **Health Monitoring**: Health check and debug endpoints
+- **Error Handling**: Production-safe error responses
+- **Performance**: Optimized queries and caching strategies
+
+## 📊 Performance & Scalability
+
+### Database Optimization
+- **Indexed Queries**: Optimized indexes on user_id and insight_type
+- **Count Queries**: Efficient count operations for dashboard metrics
+- **Batch Processing**: Bulk operations for insight processing
+
+### API Performance
+- **Fastify Framework**: High-performance Node.js framework
+- **Connection Pooling**: Supabase connection management
+- **Caching**: TanStack Query caching on frontend
+- **Streaming**: Real-time updates where applicable
+
+### AI Integration Efficiency
+- **Token Management**: Intelligent token usage tracking
+- **Request Batching**: Efficient Gemini API usage
+- **Error Handling**: Robust retry mechanisms
+- **Rate Limiting**: Respectful API usage patterns
+
+## 🔮 Future Architecture Considerations
+
+### Scalability Enhancements
+- **Microservices**: Potential service decomposition
+- **Message Queues**: Async processing with Redis/RabbitMQ
+- **CDN Integration**: Static asset optimization
+- **Database Sharding**: User-based data partitioning
+
+### Feature Extensions
+- **WebSocket Integration**: Real-time insight notifications
+- **Multi-tenant Support**: Organization-level user management
+- **Advanced Analytics**: Insight trend analysis and reporting
+- **Integration Ecosystem**: Additional email providers and CRM systems
+
+### Security Improvements
+- **JWT Authentication**: Stateless authentication tokens
+- **Role-Based Access**: Granular permission system
+- **Audit Logging**: Comprehensive activity tracking
+- **Data Encryption**: End-to-end encryption for sensitive data
+
+## 📈 Monitoring & Observability
+
+### Health Monitoring
+- **API Health**: `/api/health` endpoint for service status
+- **Database Health**: `/api/debug/supabase` for connection testing
+- **Error Tracking**: Comprehensive error logging and alerting
+
+### Performance Metrics
+- **Response Times**: API endpoint performance monitoring
+- **Database Queries**: Query performance and optimization
+- **AI Usage**: Gemini API usage and cost tracking
+- **User Engagement**: Insight interaction analytics
+
+This architecture provides a solid foundation for the Sales Insights Agent while maintaining flexibility for future enhancements and scalability requirements.

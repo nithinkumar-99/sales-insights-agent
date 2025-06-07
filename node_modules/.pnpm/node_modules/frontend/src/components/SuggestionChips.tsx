@@ -78,8 +78,6 @@ export const SuggestionChips: React.FC<SuggestionChipsProps> = ({ userId, onChip
       margin: '0 auto',
     }}>
       {CHIPS_CONFIG.map((chip) => {
-        const count = insightCounts?.[chip.countKey as keyof InsightCountsResponse] || 0;
-
         return (
           <button
             key={chip.command}

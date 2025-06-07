@@ -27,7 +27,7 @@ export declare class TokenEncryption {
     static encrypt(text: string): string;
     static decrypt(encryptedText: string): string;
 }
-export declare function createOAuth2Client(): google.auth.OAuth2;
+export declare function createOAuth2Client(): any;
 export declare function generateAuthUrl(oauth2Client: any, state: string): string;
 export declare function exchangeCodeForTokens(oauth2Client: any, code: string): Promise<GoogleTokenResponse>;
 export declare function getUserInfo(accessToken: string): Promise<GoogleUserInfo>;
