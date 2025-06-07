@@ -182,8 +182,9 @@ export async function mcpFetchEmails(supabaseAdmin, userId, max = 10) {
                 if (subjectHeader.trim()) {
                     emailContext.subject = subjectHeader.trim();
                 }
-                if (extractNameFromEmailHeader(fromHeader)) {
-                    emailContext.from_name = extractNameFromEmailHeader(fromHeader);
+                const fromName = extractNameFromEmailHeader(fromHeader);
+                if (fromName) {
+                    emailContext.from_name = fromName;
                 }
                 if (ccAddresses.length > 0) {
                     emailContext.cc_addresses = ccAddresses;

@@ -85,7 +85,7 @@ export class TokenEncryption {
 }
 
 // Google OAuth2 client setup
-export function createOAuth2Client() {
+export function createOAuth2Client(): any {
   return new google.auth.OAuth2(
     process.env.GOOGLE_OAUTH_CLIENT_ID,
     process.env.GOOGLE_OAUTH_CLIENT_SECRET,

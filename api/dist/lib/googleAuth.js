@@ -83,12 +83,15 @@ export async function getUserInfo(accessToken) {
     oauth2Client.setCredentials({ access_token: accessToken });
     const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
     const { data } = await oauth2.userinfo.get();
-    return {
+    const userInfo = {
         id: data.id,
         email: data.email,
         name: data.name ?? null,
-        picture: data.picture,
     };
+    if (data.picture) {
+        userInfo.picture = data.picture;
+    }
+    return userInfo;
 }
 // Create or get user profile in Supabase
 export async function createUserProfile(supabase, data) {
@@ -142,11 +145,16 @@ export async function getGmailTokens(supabaseAdmin, userId) {
             ? TokenEncryption.decrypt(user.gmail_refresh_token)
             : undefined;
         const expiry = user.gmail_token_expiry ? new Date(user.gmail_token_expiry) : undefined;
-        return {
+        const result = {
             accessToken,
-            refreshToken: refreshToken || undefined,
-            expiry
         };
+        if (refreshToken) {
+            result.refreshToken = refreshToken;
+        }
+        if (expiry) {
+            result.expiry = expiry;
+        }
+        return result;
     }
     catch (error) {
         throw new Error(`Failed to decrypt Gmail tokens: ${error}`);

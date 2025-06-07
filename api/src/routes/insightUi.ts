@@ -85,6 +85,37 @@ interface SupabaseInsightRecord {
 }
 
 export async function insightUiRoutes(fastify: FastifyInstance) {
+  // Debug endpoint to test Supabase connection
+  fastify.get('/api/debug/supabase', async (request, reply) => {
+    try {
+      console.log('Testing Supabase connection...');
+      console.log('SUPABASE_URL:', process.env.SUPABASE_URL ? 'Set' : 'Not set');
+      console.log('SUPABASE_SERVICE_KEY:', process.env.SUPABASE_SERVICE_KEY ? 'Set' : 'Not set');
+      
+      const { data, error } = await supabase
+        .from('users')
+        .select('count', { count: 'exact', head: true });
+      
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
+      }
+      
+      return reply.send({ 
+        success: true, 
+        message: 'Supabase connection working',
+        userCount: data
+      });
+    } catch (error: any) {
+      console.error('Supabase connection test failed:', error);
+      return reply.status(500).send({ 
+        error: 'Supabase connection failed', 
+        details: error.message,
+        stack: error.stack
+      });
+    }
+  });
+
   // GET /api/insights/counts - Get insight counts for a user
   fastify.get('/api/insights/counts', {
     schema: {
@@ -147,9 +178,11 @@ export async function insightUiRoutes(fastify: FastifyInstance) {
       return reply.send(responsePayload);
     } catch (error: any) {
       request.log.error('Error fetching insight counts:', error);
+      console.error('Full error details:', error);
       return reply.status(500).send({ 
         error: 'Failed to fetch insight counts', 
-        details: error.message 
+        details: error.message || 'Unknown error',
+        stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
       });
     }
   });
