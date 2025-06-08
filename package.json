@@ -2,17 +2,26 @@
   "name": "sales-insights-agent",
   "private": true,
   "workspaces": [
-    "api",
     "frontend"
   ],
   "scripts": {
-    "dev:api": "pnpm --filter api dev",
+    "dev:api": "cd api && python -m uvicorn src.main:app --host 0.0.0.0 --port 3001 --reload --log-level debug",
+    "dev:api:python": "cd api && python -m uvicorn src.main:app --host 0.0.0.0 --port 3001 --reload --log-level debug",
     "dev:frontend": "pnpm --filter frontend dev",
-    "build": "pnpm --filter api build && pnpm --filter frontend build",
-    "install:all": "pnpm install"
+    "dev": "concurrently \"pnpm dev:api\" \"pnpm dev:frontend\"",
+    "build": "pnpm --filter frontend build",
+    "build:frontend": "pnpm --filter frontend build",
+    "install:all": "pnpm install && cd api && pip install -r requirements.txt",
+    "install:python": "cd api && pip install -r requirements.txt",
+    "install:frontend": "pnpm install",
+    "test:api": "cd api && python -m pytest",
+    "test:mcp": "python test_mcp_agent.py"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=18.0.0",
+    "python": ">=3.8.0"
   }
 } 

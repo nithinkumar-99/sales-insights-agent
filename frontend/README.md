@@ -1,320 +1,287 @@
-# Sales Insights Agent Frontend
+# Sales Insights Agent - Frontend
 
-A modern React frontend built with TypeScript, Vite, and Tailwind CSS for the Sales Insights Agent platform. Features an AI-powered chat interface for interacting with sales insights extracted from Gmail emails.
+A modern, AI-powered sales assistant frontend built with React, TypeScript, and Tailwind CSS. This is the Lead Gen Buddy AI interface integrated with the Sales Insights Agent backend.
 
 ## 🚀 Features
 
-### Core Functionality
-- **AI Chat Interface**: Assistant-UI powered conversational interface
-- **Real-time Insights**: Display of leads, action items, and urgent follow-ups
-- **Interactive Components**: Custom tool components for insight visualization
-- **Responsive Design**: Modern UI with Tailwind CSS and Heroicons
-- **Type Safety**: Full TypeScript implementation with strict type checking
+### **Modern Chat Interface**
+- Conversational AI assistant powered by Gemini
+- Real-time message exchange with loading indicators
+- Responsive design optimized for all devices
+- Error handling with user-friendly feedback
 
-### Insight Visualization
-- **Lead Management**: Display new leads with contact information and company details
-- **Action Items**: Task management with priority levels and due dates
-- **Urgent Follow-ups**: Time-sensitive communications with urgency scoring
-- **Suggestion Chips**: Quick access buttons for common insight queries
+### **Quick Action Buttons**
+- "Show new leads" - Fetch and display recent leads
+- "Any urgent emails?" - Check for high-priority communications
+- "Summarize today's top actions" - Get AI-generated task summaries
+- Direct integration with backend APIs
 
-## 🏗️ Tech Stack
+### **Responsive Design**
+- Mobile-first approach with collapsible sidebar
+- Modern UI components from shadcn/ui
+- Tailwind CSS for consistent styling
+- Dark/light theme support (future enhancement)
 
-- **Framework**: React 18 with TypeScript
-- **Build Tool**: Vite 6 with HMR (Hot Module Replacement)
-- **Styling**: Tailwind CSS 4 with PostCSS
-- **Icons**: Heroicons React components
-- **State Management**: TanStack Query (React Query)
-- **HTTP Client**: Axios for API communication
-- **Chat Interface**: Assistant-UI React components
-- **Linting**: ESLint with TypeScript and React plugins
+## 🛠️ Tech Stack
+
+- **React 18** with TypeScript for type safety
+- **Vite** for fast development and optimized builds
+- **Tailwind CSS** for utility-first styling
+- **shadcn/ui** for modern, accessible UI components
+- **React Query** for efficient state management
+- **React Router** for client-side navigation
+- **Lucide React** for consistent iconography
 
 ## 📁 Project Structure
 
 ```
 frontend/
 ├── src/
-│   ├── components/          # Reusable React components
-│   │   └── SuggestionChips.tsx
-│   ├── tools/              # Insight visualization components
-│   │   ├── LeadListComponent.tsx
-│   │   ├── ActionItemListComponent.tsx
-│   │   └── UrgentFollowupListComponent.tsx
-│   ├── App.tsx             # Main application component
-│   ├── main.tsx            # React DOM entry point
-│   └── index.css           # Global styles with Tailwind
+│   ├── components/          # React components
+│   │   ├── ui/             # shadcn/ui components
+│   │   ├── ChatInterface.tsx
+│   │   ├── Sidebar.tsx
+│   │   ├── ActionButtons.tsx
+│   │   └── MessageBubble.tsx
+│   ├── lib/                # Utilities and services
+│   │   ├── api.ts          # Backend API integration
+│   │   └── utils.ts        # Helper functions
+│   ├── hooks/              # Custom React hooks
+│   │   └── use-toast.ts    # Toast notifications
+│   ├── pages/              # Page components
+│   │   ├── Index.tsx       # Main application page
+│   │   └── NotFound.tsx    # 404 error page
+│   ├── App.tsx             # Root application component
+│   ├── main.tsx            # Application entry point
+│   └── index.css           # Global styles
 ├── public/                 # Static assets
-├── dist/                   # Built application
-└── index.html              # HTML template
+├── dist/                   # Built application (generated)
+├── package.json            # Dependencies and scripts
+├── vite.config.ts          # Vite configuration
+├── tailwind.config.ts      # Tailwind CSS configuration
+└── tsconfig.json           # TypeScript configuration
 ```
 
-## 🛠️ Setup & Development
+## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 18+
-- pnpm package manager
+- Node.js 18+ and pnpm
+- Backend API running on port 3001
 
 ### Installation
+
 ```bash
-cd frontend
+# Install dependencies
 pnpm install
-```
 
-### Environment Configuration
-Create `.env` file:
-```env
-VITE_API_URL=http://localhost:4000
-```
-
-### Development Server
-```bash
+# Start development server
 pnpm dev
-```
-Starts development server on `http://localhost:5173` with hot reload.
 
-### Build for Production
-```bash
+# Build for production
 pnpm build
-```
-Builds optimized production bundle to `dist/` directory.
 
-### Preview Production Build
-```bash
+# Preview production build
 pnpm preview
 ```
-Serves the production build locally for testing.
 
-### Linting
-```bash
-pnpm lint
-```
-Runs ESLint to check code quality and TypeScript types.
+### Environment Variables
 
-## 🧩 Components
+Create a `.env` file in the frontend directory:
 
-### Main Application (`App.tsx`)
-- **Chat Interface**: Assistant-UI integration for conversational AI
-- **State Management**: TanStack Query for API data fetching
-- **Tool Integration**: Custom tool components for insight display
-- **Mock Data**: Development user ID and API configuration
-
-### Suggestion Chips (`SuggestionChips.tsx`)
-Interactive buttons for quick insight queries:
-- "Show me new leads" - Fetches and displays recent leads
-- "What action items do I have?" - Shows pending action items
-- "Any urgent follow-ups?" - Displays time-sensitive items
-
-### Tool Components
-
-#### LeadListComponent (`tools/LeadListComponent.tsx`)
-Displays new sales leads with:
-- Contact name and company information
-- Email addresses and phone numbers
-- Lead source identification
-- Email viewing functionality
-
-**Expected Data Structure:**
-```typescript
-interface Lead {
-  id: string;
-  email_id: string;
-  content: {
-    name?: string;
-    company?: string;
-    email?: string;
-    phone?: string;
-    source?: string;
-  };
-  created_at: string;
-}
+```env
+VITE_API_URL=http://localhost:3001
 ```
 
-#### ActionItemListComponent (`tools/ActionItemListComponent.tsx`)
-Shows action items with:
-- Task descriptions and context
-- Priority levels (high/medium/low)
-- Due dates and assignees
-- Related email references
+## 🔧 Configuration
 
-**Expected Data Structure:**
+### Vite Configuration
+The frontend is configured to proxy API requests to the backend:
+
 ```typescript
-interface ActionItem {
-  id: string;
-  email_id: string;
-  content: {
-    task?: string;
-    description?: string;
-    priority?: 'high' | 'medium' | 'low';
-    due_date?: string;
-    assignee?: string;
-  };
-  created_at: string;
-}
-```
-
-#### UrgentFollowupListComponent (`tools/UrgentFollowupListComponent.tsx`)
-Displays urgent follow-ups with:
-- Urgency reasons and scoring
-- Contact information
-- Required follow-up actions
-- Deadlines and timing
-
-**Expected Data Structure:**
-```typescript
-interface UrgentFollowup {
-  id: string;
-  email_id: string;
-  content: {
-    reason_for_urgency?: string;
-    urgency_score?: number;
-    contact_name?: string;
-    follow_up_action?: string;
-    deadline?: string;
-  };
-  created_at: string;
-}
-```
-
-## 🎨 Styling & Design
-
-### Tailwind CSS Configuration
-- **Content Sources**: Scans all TypeScript/JavaScript files for classes
-- **Custom Theme**: Extended with project-specific design tokens
-- **Responsive Design**: Mobile-first approach with responsive utilities
-
-### Design System
-- **Colors**: Professional color palette for business applications
-- **Typography**: Clean, readable font hierarchy
-- **Spacing**: Consistent spacing scale using Tailwind utilities
-- **Components**: Reusable component patterns with consistent styling
-
-### Icons
-Uses Heroicons for consistent iconography:
-- `UserIcon` - User and contact representations
-- `EnvelopeIcon` - Email-related actions
-- `ExclamationTriangleIcon` - Urgent items
-- `ClockIcon` - Time-sensitive elements
-
-## 🔌 API Integration
-
-### TanStack Query Setup
-```typescript
-const queryClient = new QueryClient();
-
-// Wrap app with QueryClientProvider
-<QueryClientProvider client={queryClient}>
-  <App />
-</QueryClientProvider>
-```
-
-### API Communication
-- **Base URL**: Configurable via `VITE_API_URL` environment variable
-- **HTTP Client**: Axios with centralized configuration
-- **Error Handling**: Comprehensive error boundaries and user feedback
-- **Loading States**: Proper loading indicators for async operations
-
-### Data Fetching Patterns
-- **Insight Counts**: Real-time dashboard metrics
-- **Tool Calls**: Server-side tool execution for AI responses
-- **Caching**: Intelligent caching with TanStack Query
-
-## 🤖 AI Integration
-
-### Assistant-UI Integration
-The frontend uses Assistant-UI React components for:
-- **Conversation Management**: Multi-turn chat conversations
-- **Tool Rendering**: Custom tool components for insight display
-- **Message History**: Persistent conversation state
-- **Streaming Responses**: Real-time AI response streaming
-
-### Tool Call Handling
-Custom tool components are registered and rendered based on AI responses:
-```typescript
-const toolComponents = {
-  LeadListComponent,
-  ActionItemListComponent,
-  UrgentFollowupListComponent
-};
-```
-
-## 📱 Responsive Design
-
-### Breakpoint Strategy
-- **Mobile First**: Base styles for mobile devices
-- **Tablet**: `md:` prefix for tablet-specific styles
-- **Desktop**: `lg:` and `xl:` prefixes for larger screens
-
-### Component Responsiveness
-- **Grid Layouts**: Responsive grid systems for insight lists
-- **Navigation**: Collapsible navigation for mobile devices
-- **Typography**: Scalable text sizes across devices
-
-## 🔧 Configuration Files
-
-### Vite Configuration (`vite.config.ts`)
-```typescript
+// vite.config.ts
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
   server: {
-    port: 5173,
-    host: true,
-  },
-  build: {
-    outDir: 'dist',
-    sourcemap: true,
+    port: 3000,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
   },
 })
 ```
 
-### TypeScript Configuration
-- **Strict Mode**: Enabled for better type safety
-- **Path Mapping**: Configured for clean imports
-- **React Types**: Full React 18 type definitions
+### API Integration
+All backend communication is handled through the API service:
 
-### ESLint Configuration
-- **TypeScript Rules**: Comprehensive TypeScript linting
-- **React Rules**: React-specific best practices
-- **Import Rules**: Consistent import ordering and formatting
+```typescript
+// src/lib/api.ts
+const API_BASE_URL = '/api';
 
-## 🚀 Build & Deployment
-
-### Development Build
-- **Hot Reload**: Instant updates during development
-- **Source Maps**: Full debugging support
-- **Type Checking**: Real-time TypeScript error reporting
-
-### Production Build
-- **Optimization**: Minified and optimized bundle
-- **Code Splitting**: Automatic code splitting for better performance
-- **Asset Optimization**: Compressed images and assets
-- **Bundle Analysis**: Size analysis and optimization recommendations
-
-### Build Output
-```
-dist/
-├── assets/          # Optimized CSS and JS bundles
-├── index.html       # Production HTML
-└── vite.svg         # Static assets
+export const api = {
+  sendMessage: (message: string) => Promise<{response: string}>,
+  getLeads: () => Promise<Lead[]>,
+  getUrgentEmails: () => Promise<EmailSummary[]>,
+  // ... more API methods
+};
 ```
 
-## 🐛 Troubleshooting
+## 🎯 Key Components
 
-### Common Issues
-1. **API Connection**: Verify `VITE_API_URL` environment variable
-2. **Build Errors**: Check TypeScript types and imports
-3. **Styling Issues**: Ensure Tailwind classes are properly configured
-4. **Component Errors**: Verify prop types match expected interfaces
+### ChatInterface
+The main chat component that handles user interactions:
+- Message input and display
+- AI response handling
+- Loading states and error management
+- Integration with backend chat API
 
-### Development Tips
-- Use React DevTools for component debugging
-- Check browser console for runtime errors
-- Verify API responses match expected data structures
-- Test responsive design across different screen sizes
+### ActionButtons
+Quick access buttons for common sales operations:
+- Configurable action items
+- Direct API integration
+- Contextual AI responses
 
-## 🔄 Future Enhancements
+### Sidebar
+Navigation and user interface:
+- Chat history (placeholder)
+- User profile display
+- Collapsible mobile design
+
+## 📡 API Integration
+
+### Available Endpoints
+The frontend integrates with these backend endpoints:
+
+#### Chat
+- `POST /api/chat` - Send message to AI assistant
+- `GET /api/chat/history` - Get conversation history
+
+#### Leads
+- `GET /api/leads` - Get all leads
+- `GET /api/leads/new` - Get new leads
+- `POST /api/leads` - Create new lead
+
+#### Emails
+- `GET /api/emails/urgent` - Get urgent emails
+- `GET /api/emails/summary` - Get email summary
+
+#### Authentication
+- `GET /api/auth/google` - Initiate Google OAuth
+- `GET /api/auth/status` - Check auth status
+
+### Error Handling
+Comprehensive error handling with user feedback:
+- Network error detection
+- API error response handling
+- User-friendly error messages
+- Retry mechanisms for failed requests
+
+## 🎨 Styling
+
+### Tailwind CSS
+Utility-first CSS framework for rapid development:
+- Responsive design utilities
+- Custom color palette
+- Component-specific styling
+- Dark mode support (future)
+
+### shadcn/ui Components
+Modern, accessible UI components:
+- Button, Input, Toast components
+- Consistent design system
+- Customizable themes
+- TypeScript support
+
+## 🧪 Development
+
+### Available Scripts
+
+```bash
+# Development
+pnpm dev          # Start dev server on port 3000
+pnpm build        # Build for production
+pnpm preview      # Preview production build
+pnpm lint         # Run ESLint
+
+# Type Checking
+pnpm type-check   # Run TypeScript compiler check
+```
+
+### Development Workflow
+1. Start the backend API server on port 3001
+2. Start the frontend dev server: `pnpm dev`
+3. Open http://localhost:3000 in your browser
+4. Make changes and see live updates
+
+### Code Quality
+- TypeScript for type safety
+- ESLint for code linting
+- Prettier for code formatting (recommended)
+- Component-based architecture
+
+## 🚀 Deployment
+
+### Build Process
+```bash
+# Create production build
+pnpm build
+
+# Output will be in dist/ directory
+```
+
+### Deployment Options
+- **Vercel**: Connect GitHub repo for automatic deployments
+- **Netlify**: Drag and drop dist/ folder or connect repo
+- **Static Hosting**: Upload dist/ contents to any static host
+
+### Environment Variables for Production
+Set these in your hosting platform:
+```env
+VITE_API_URL=https://your-api-domain.com
+```
+
+## 🔮 Future Enhancements
 
 ### Planned Features
-- **Real-time Updates**: WebSocket integration for live insights
-- **Advanced Filtering**: Filter insights by date, priority, or type
-- **Export Functionality**: Export insights to CSV or PDF
-- **User Preferences**: Customizable dashboard layouts
-- **Offline Support**: Service worker for offline functionality
+1. **User Authentication**: Google OAuth integration
+2. **Conversation History**: Persistent chat storage
+3. **Real-time Updates**: WebSocket integration
+4. **Advanced Lead Management**: Pipeline visualization
+5. **Email Management**: Full email interface
+6. **Analytics Dashboard**: Sales performance metrics
+
+### Technical Improvements
+1. **Testing**: Unit and integration tests
+2. **Performance**: Code splitting and lazy loading
+3. **Accessibility**: WCAG compliance
+4. **PWA**: Progressive Web App features
+5. **Offline Support**: Service worker integration
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/new-feature`
+3. Make your changes with proper TypeScript types
+4. Test your changes thoroughly
+5. Submit a pull request
+
+### Development Guidelines
+- Follow TypeScript best practices
+- Use existing UI components when possible
+- Maintain responsive design principles
+- Add proper error handling
+- Update documentation for new features
+
+## 📄 License
+
+This project is licensed under the MIT License.
+
+## 🆘 Support
+
+For support and questions:
+- Check the main project documentation
+- Review the API integration guide
+- Create an issue in the repository
+- Refer to the action plan document for future enhancements

@@ -1,45 +1,31 @@
 {
   "name": "sales-insights-agent-api",
-  "version": "1.0.0",
-  "description": "Sales Insights Agent Backend API",
+  "version": "2.0.0",
+  "description": "Sales Insights Agent Backend API - FastAPI/Python",
   "type": "module",
-  "main": "dist/index.js",
+  "main": "src/main.py",
   "scripts": {
-    "build": "tsc",
-    "dev": "tsx watch src/index.ts",
-    "start": "node dist/index.js",
-    "lint": "eslint src/**/*.ts",
-    "lint:fix": "eslint src/**/*.ts --fix",
-    "jobs:email": "tsx src/jobs/emailProcessor.ts",
-    "jobs:insights": "tsx src/jobs/insightProcessor.ts"
+    "dev": "python -m uvicorn src.main:app --host 0.0.0.0 --port 3001 --reload --log-level debug",
+    "dev:python": "python -m uvicorn src.main:app --host 0.0.0.0 --port 3001 --reload --log-level debug",
+    "start": "python -m uvicorn src.main:app --host 0.0.0.0 --port 3001",
+    "install:python": "pip install -r requirements.txt",
+    "setup:python": "python -c \"print('Run: pip install -r requirements.txt')\"",
+    "test:python": "python -m pytest",
+    "test:mcp": "python ../test_mcp_agent.py",
+    "format:python": "black src/ && isort src/"
   },
   "keywords": [
     "sales",
     "insights",
     "agent",
-    "api"
+    "api",
+    "fastapi",
+    "python"
   ],
   "author": "",
   "license": "MIT",
-  "dependencies": {
-    "@fastify/cors": "^9.0.1",
-    "@supabase/supabase-js": "^2.39.0",
-    "axios": "^1.9.0",
-    "dotenv": "^16.3.1",
-    "fastify": "^4.24.3",
-    "googleapis": "^131.0.0",
-    "jsonrepair": "^3.1.0"
-  },
-  "devDependencies": {
-    "@types/axios": "^0.14.4",
-    "@types/node": "^20.10.0",
-    "@typescript-eslint/eslint-plugin": "^6.13.1",
-    "@typescript-eslint/parser": "^6.13.1",
-    "eslint": "^8.54.0",
-    "tsx": "^4.6.0",
-    "typescript": "^5.3.2"
-  },
   "engines": {
-    "node": ">=18.0.0"
-  }
+    "python": ">=3.8.0"
+  },
+  "note": "This is a Python FastAPI backend. Dependencies are managed via pip and requirements.txt, not npm/pnpm. This package.json exists only for convenience scripts and workspace integration."
 }

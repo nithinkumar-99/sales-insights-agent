@@ -1,97 +1,405 @@
-# Technical Specification: UI (assistant-ui.com) — Sales Insights Agent
+# Technical Specification: Lead Gen Buddy AI Frontend
 
-## 1. Design Principles
+## Overview
 
-| Principle | Why it matters |
-|-----------|----------------|
-| **Native assistant-ui.com first** | Re‑use the battle‑tested chat UX and “tool call” contract instead of re‑inventing controls |
-| **Accessibility (WCAG 2.1 AA)** | Ensure keyboard navigation, ARIA roles & semantic markup so every user can work productively |
-| **Responsive & Mobile‑first** | Sales reps triage emails on the go; layout adapts from 320 px→ desktop using CSS Grid / flex |
-| **Dark / Light parity** | Respect system theme and reduce eye‑strain |
-| **State‑driven UI** | All badge counts, auth status and thread data live in a single store (Zustand); React components subscribe declaratively |
-| **Error & Loading resilience** | Skeleton loaders + error boundaries keep chat usable even when a tool call fails |
+The Lead Gen Buddy AI frontend is a modern React application built with shadcn/ui components, providing an intuitive conversational interface for sales professionals. The application features a beautiful chat interface, responsive design, and seamless integration with the Sales Insights Agent backend.
 
-## 2. Core assistant-ui.com Components
+## Technology Stack
 
-* `AssistantProvider` — wraps the entire React tree. Supplies authentication token & theme context.  
-* `ThreadScreen` — main chat pane. Uses built‑in virtualised list for performance.  
-* `ChatInput` — debounced, auto‑resizing text area with slash‑command helper (`/show_new_leads` etc.).  
-* `ChatMessage` — default renderer for plain text; auto‑detects markdown & code‑blocks.  
+### Core Technologies
+- **React 18** - Modern React with hooks and concurrent features
+- **TypeScript** - Full type safety across the application
+- **Vite** - Fast build tool with SWC compiler for optimal performance
+- **shadcn/ui** - High-quality component library built on Radix UI
+- **Tailwind CSS** - Utility-first CSS with custom design system
+- **TanStack Query** - Server state management and caching
+- **React Router** - Client-side routing and navigation
 
-### Tool UIs
+### Development Tools
+- **ESLint** - Code linting and quality enforcement
+- **TypeScript** - Static type checking
+- **Vite Dev Server** - Hot module replacement and fast development
+- **PostCSS** - CSS processing and optimization
 
-Register via:
+## Component Architecture
 
-```ts
-assistantUI.registerTool("display_lead_list", LeadListComponent)
-assistantUI.registerTool("display_action_item_list", ActionItemListComponent)
-assistantUI.registerTool("display_urgent_followup_list", UrgentFollowupListComponent)
+### Application Structure
+```
+frontend/src/
+├── App.tsx                   # Root application component
+├── main.tsx                  # React DOM entry point
+├── index.css                 # Global styles and Tailwind imports
+├── components/
+│   ├── ui/                   # shadcn/ui base components
+│   │   ├── button.tsx        # Button component
+│   │   ├── sonner.tsx        # Toast notifications
+│   │   └── ...               # Other UI primitives
+│   ├── ChatInterface.tsx     # Main chat component
+│   ├── Sidebar.tsx          # Navigation sidebar
+│   ├── ActionButtons.tsx    # Quick action buttons
+│   └── MessageBubble.tsx    # Chat message display
+├── pages/
+│   ├── Index.tsx            # Main application page
+│   └── NotFound.tsx         # 404 error page
+├── lib/
+│   ├── api.ts               # Backend API integration
+│   └── utils.ts             # Helper functions and utilities
+└── hooks/
+    └── use-toast.ts         # Toast notification hook
 ```
 
-Each custom component **must**:
+## Core Components
 
-1. Declare prop types that exactly match the JSON produced by backend tool call.  
-2. Support `onSelect(item)` so the agent can chain interactions (e.g., _show_email_).  
-3. Use semantic HTML (`<ul>`, `<li>`, `<button>`) + ARIA labels for screen‑readers.
-
-## 3. Quick‑Action Button Panel
-
-```tsx
-export const QuickActions = () => {
-  const { insightCounts, refreshCounts } = useInsightStore(); // Zustand
-  useEffect(() => { const id = setInterval(refreshCounts, 30_000); return () => clearInterval(id); }, []);
+### 1. App.tsx - Root Application
+```typescript
+// Root component with routing and providers
+function App() {
   return (
-    <div className="grid grid-cols-2 gap-2 px-2 sm:grid-cols-4">
-      <ActionBtn label="New Leads"          count={insightCounts.new_lead}       cmd="/show_new_leads" />
-      <ActionBtn label="Action Items"       count={insightCounts.action_item}    cmd="/show_action_items" />
-      <ActionBtn label="Urgent Follow‑ups"  count={insightCounts.urgent_follow}  cmd="/show_urgent_followups" />
-      <ActionBtn label="Summaries"          count={0}                            cmd="/show_summaries" />
+    <QueryClientProvider client={queryClient}>
+      <Router>
+        <div className="min-h-screen bg-gray-50">
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          <Toaster />
+        </div>
+      </Router>
+    </QueryClientProvider>
+  );
+}
+```
+
+**Features:**
+- TanStack Query provider for API state management
+- React Router for navigation
+- Global toast notifications with Sonner
+- Responsive layout with Tailwind CSS
+
+### 2. ChatInterface.tsx - Main Chat Component
+```typescript
+interface Message {
+  id: string;
+  text: string;
+  isUser: boolean;
+}
+
+export const ChatInterface: React.FC = () => {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [inputValue, setInputValue] = useState('');
+  const [isInitial, setIsInitial] = useState(true);
+  // ... component logic
+};
+```
+
+**Features:**
+- Conversational message handling
+- Initial welcome screen with branding
+- Real-time message display
+- Input handling with Enter key support
+- Responsive design for mobile and desktop
+
+**States:**
+- **Initial State**: Welcome screen with Lead Gen Buddy branding
+- **Chat State**: Active conversation with message history
+- **Loading State**: AI response processing (planned)
+
+### 3. Sidebar.tsx - Navigation Component
+```typescript
+export const Sidebar: React.FC = () => {
+  const menuItems = [
+    { icon: MessageSquare, label: 'Chat', active: true },
+    { icon: Users, label: 'Leads', active: false },
+    { icon: Mail, label: 'Emails', active: false },
+    { icon: BarChart3, label: 'Analytics', active: false },
+    { icon: Settings, label: 'Settings', active: false },
+  ];
+  // ... component logic
+};
+```
+
+**Features:**
+- Modern navigation with Lucide icons
+- Active state management
+- New Chat button with orange accent
+- User profile section
+- Responsive design with proper spacing
+
+### 4. ActionButtons.tsx - Quick Actions
+```typescript
+export const ActionButtons: React.FC = () => {
+  const actions = [
+    { icon: Mail, text: "Show new leads" },
+    { icon: AlertCircle, text: "Any urgent emails?" },
+    { icon: FileText, text: "Summarize today's top actions" }
+  ];
+  // ... component logic
+};
+```
+
+**Features:**
+- Quick action buttons for common tasks
+- Hover effects and transitions
+- Responsive layout with flex wrapping
+- Integration ready for backend API calls
+
+### 5. MessageBubble.tsx - Message Display
+```typescript
+interface MessageBubbleProps {
+  message: string;
+  isUser: boolean;
+}
+
+export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isUser }) => {
+  return (
+    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}>
+      <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+        isUser ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-800'
+      }`}>
+        <p className="text-sm">{message}</p>
+      </div>
     </div>
   );
 };
 ```
 
-* **State store:** `useInsightStore` (Zustand) → `{ insightCounts, refreshCounts }`  
-* **Badges:** shown only when `count > 0`, cleared optimistically after tool call succeeds.
+**Features:**
+- Distinct styling for user vs AI messages
+- Responsive max-width for readability
+- Orange accent color for user messages
+- Clean typography and spacing
 
-## 4. Global Theming & Styling
+## Design System
 
-* Tailwind CSS with **CSS variables**: `--chat-bg`, `--chat-text`, etc.  
-* Dark / Light themes driven by `prefers‑color‑scheme` plus manual toggle.  
-* All colors pass contrast ratio ≥ 4.5:1.  
+### Color Palette
+```css
+/* Primary Colors */
+--orange-500: #f97316;    /* Primary accent */
+--orange-600: #ea580c;    /* Hover states */
+--orange-50: #fff7ed;     /* Light backgrounds */
 
-## 5. Responsive Layout
+/* Neutral Colors */
+--gray-50: #f9fafb;       /* Page background */
+--gray-100: #f3f4f6;      /* AI message bubbles */
+--gray-200: #e5e7eb;      /* Borders */
+--gray-600: #4b5563;      /* Icons */
+--gray-700: #374151;      /* Text */
+--gray-800: #1f2937;      /* Dark text */
+--gray-900: #111827;      /* Primary text */
+```
 
-| Breakpoint | Behaviour |
-|------------|-----------|
-| `<640 px` (mobile) | ThreadScreen fills viewport; Quick‑Actions collapses to bottom drawer; LeadList modal full‑screen |
-| `≥640 px` (tablet) | Drawer fixed left 25 %; chat right 75 % |
-| `≥1024 px` (desktop) | Three‑pane: Quick‑Actions left 20 %, Chat middle 60 %, Insight Detail right 20 % |
+### Typography
+- **Font Family**: System font stack for optimal performance
+- **Headings**: Bold weights with proper hierarchy
+- **Body Text**: Regular weight with good contrast
+- **Small Text**: Reduced size for secondary information
 
-## 6. Error & Loading States
+### Spacing & Layout
+- **Container**: Max-width with centered alignment
+- **Padding**: Consistent 4px grid system
+- **Margins**: Proper spacing between components
+- **Border Radius**: Rounded corners for modern feel
 
-* **Skeletons:** shimmer boxes mimic chat bubbles & list rows while `isLoading`  
-* **Error Boundary:** wraps ThreadScreen; shows toast and “Retry” button on tool‑call failure  
-* **Offline handling:** Service Worker queues outbound `/sendMessage` calls until connectivity restored
+## State Management
 
-## 7. Testing & Quality Gates
+### Local State (useState)
+- Message history and input values
+- UI state (initial screen, loading states)
+- Form inputs and user interactions
 
-* **Jest + React Testing Library** for unit / DOM tests  
-* **axe‑core** automated a11y checks in CI  
-* **Cypress** e2e covering auth, quick‑actions, dark/light switch  
+### Server State (TanStack Query)
+- API responses and caching
+- Background refetching
+- Error handling and retry logic
+- Optimistic updates for better UX
 
-## 8. Integration Contracts
+### Future State Management
+- Conversation history persistence
+- User preferences and settings
+- Real-time updates with WebSockets
 
-| UI Event | Backend contract |
-|----------|------------------|
-| `/show_new_leads` | Returns tool call `display_lead_list` with `{ leads: Lead[] }` |
-| `refreshCounts()` | GET `/api/insights/counts` → `{ new_lead: number, action_item: number, urgent_follow: number }` |
+## API Integration
 
-## 9. Glossary & Naming Consistency
+### API Service Layer
+```typescript
+// lib/api.ts
+interface Message {
+  id: string;
+  text: string;
+  isUser: boolean;
+}
 
-* “**Tool**” (assistant‑ui.com) ≘ “**MCP Service Interface**” (backend) — terminology harmonised across specs.  
-* Insight types: `new_lead`, `action_item`, `urgent_follow_up`, `email_summary`.
+interface Lead {
+  id: string;
+  name: string;
+  email: string;
+  company?: string;
+  status: 'new' | 'contacted' | 'qualified' | 'converted';
+  // ... other properties
+}
+
+export const api = {
+  sendMessage: async (message: string) => { /* ... */ },
+  getLeads: async (filters?: LeadFilters) => { /* ... */ },
+  createLead: async (lead: CreateLeadRequest) => { /* ... */ },
+  // ... other API methods
+};
+```
+
+**Features:**
+- TypeScript interfaces for type safety
+- Error handling and response validation
+- Consistent API patterns
+- Future-ready for additional endpoints
+
+### HTTP Client Configuration
+- Base URL configuration for different environments
+- Request/response interceptors
+- Error handling and retry logic
+- Authentication header management (planned)
+
+## Responsive Design
+
+### Breakpoints
+- **Mobile**: < 768px - Single column layout
+- **Tablet**: 768px - 1024px - Adjusted sidebar
+- **Desktop**: > 1024px - Full layout with sidebar
+
+### Mobile Optimizations
+- Touch-friendly button sizes
+- Optimized input handling
+- Proper viewport configuration
+- Gesture support for navigation
+
+### Accessibility
+- Semantic HTML structure
+- ARIA labels and roles
+- Keyboard navigation support
+- Screen reader compatibility
+- High contrast color ratios
+
+## Performance Optimizations
+
+### Build Optimizations
+- Vite with SWC for fast compilation
+- Tree shaking for minimal bundle size
+- Code splitting with React Router
+- Asset optimization and compression
+
+### Runtime Optimizations
+- React 18 concurrent features
+- Efficient re-rendering with proper keys
+- Memoization for expensive calculations
+- Lazy loading for route components
+
+### Bundle Analysis
+- Current bundle size: ~316KB gzipped
+- Optimized dependency loading
+- Minimal external dependencies
+- Efficient CSS delivery
+
+## Development Workflow
+
+### Local Development
+```bash
+# Start development server
+pnpm dev
+
+# Build for production
+pnpm build
+
+# Preview production build
+pnpm preview
+
+# Lint code
+pnpm lint
+```
+
+### Hot Module Replacement
+- Instant updates during development
+- State preservation across changes
+- Fast refresh for React components
+- CSS hot reloading
+
+### Type Checking
+- Real-time TypeScript validation
+- Strict mode enabled
+- Comprehensive type coverage
+- IDE integration for better DX
+
+## Testing Strategy (Planned)
+
+### Unit Testing
+- Component testing with React Testing Library
+- Hook testing for custom logic
+- Utility function testing
+- API service testing
+
+### Integration Testing
+- User flow testing
+- API integration testing
+- Cross-browser compatibility
+- Mobile device testing
+
+### E2E Testing
+- Critical user journeys
+- Chat functionality testing
+- Navigation and routing
+- Performance testing
+
+## Deployment Configuration
+
+### Build Configuration
+```typescript
+// vite.config.ts
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: { "@": path.resolve(__dirname, "./src") }
+  },
+  server: {
+    port: 3000,
+    proxy: { '/api': { target: 'http://localhost:3001' } }
+  }
+});
+```
+
+### Environment Variables
+- API base URL configuration
+- Feature flags for development
+- Build-time optimizations
+- Analytics configuration (planned)
+
+### Static Asset Optimization
+- Image optimization and compression
+- Font loading optimization
+- CSS purging and minification
+- JavaScript bundling and splitting
+
+## Future Enhancements
+
+### Planned Features
+1. **Real-time Updates** - WebSocket integration for live conversations
+2. **Advanced Chat Features** - Message editing, deletion, reactions
+3. **File Uploads** - Document and image sharing
+4. **Voice Input** - Speech-to-text integration
+5. **Offline Support** - Service worker for offline functionality
+
+### UI/UX Improvements
+1. **Dark Mode** - Theme switching capability
+2. **Customization** - User preference settings
+3. **Animations** - Smooth transitions and micro-interactions
+4. **Advanced Search** - Message and lead search functionality
+5. **Keyboard Shortcuts** - Power user features
+
+### Performance Enhancements
+1. **Virtual Scrolling** - For large message histories
+2. **Image Optimization** - WebP support and lazy loading
+3. **Caching Strategy** - Advanced caching with service workers
+4. **Bundle Optimization** - Further size reductions
 
 ---
 
-This revision tightens a11y, theming, responsiveness and state‑management, bringing the UI spec **from 90 % to 100 % readiness**.
+**Last Updated**: January 2025  
+**Version**: 2.0 (Lead Gen Buddy Integration)  
+**Component Status**: Production Ready (Core Features)

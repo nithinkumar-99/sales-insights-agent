@@ -4,6 +4,8 @@ import { createClient } from '@supabase/supabase-js';
 import healthRoutes from './routes/health.js';
 import authRoutes from './routes/auth.js';
 import emailDevRoutes from './routes/emailDev.js';
+import chatRoutes from './routes/chat.js';
+import leadsRoutes from './routes/leads.js';
 import { insightUiRoutes } from './routes/insightUi.js';
 
 // Environment variables validation
@@ -54,6 +56,8 @@ fastify.decorate('supabase', supabase);
 await fastify.register(healthRoutes, { prefix: '/api' });
 await fastify.register(authRoutes, { prefix: '/api/auth' });
 await fastify.register(emailDevRoutes, { prefix: '/api/emails' });
+await fastify.register(chatRoutes, { prefix: '/api' });
+await fastify.register(leadsRoutes, { prefix: '/api' });
 await fastify.register(insightUiRoutes);
 
 // Global error handler
@@ -61,14 +65,15 @@ fastify.setErrorHandler((error, request, reply) => {
   fastify.log.error(error);
   reply.status(500).send({ 
     error: 'Internal Server Error',
-    message: process.env.NODE_ENV === 'development' ? error.message : 'Something went wrong'
+    message: process.env.NODE_ENV === 'development' ? error.message : 'Something went wrong',
+    stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
   });
 });
 
 // Start server
 const start = async () => {
   try {
-    const port = parseInt(process.env.PORT || '4000', 10);
+    const port = parseInt(process.env.PORT || '3001', 10);
     const host = process.env.HOST || '0.0.0.0';
     
     await fastify.listen({ port, host });
