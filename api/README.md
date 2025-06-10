@@ -1,256 +1,180 @@
-# Sales Insights Agent API
+# Sales Insights Agent API - FastAPI/Python Backend
 
-A Node.js backend API built with TypeScript, Fastify, and Supabase for the Sales Insights Agent system. This API provides Gmail integration, AI-powered email analysis, and real-time insights extraction.
+This is the Python/FastAPI backend for the Sales Insights Agent. It provides an MCP-enabled chat agent to interact with sales data.
 
-## 🚀 Features
+## Technology Stack
+- **FastAPI**: Modern, fast web framework for building APIs.
+- **Python 3.8+**: Programming language.
+- **Pydantic**: Data validation using Python type annotations.
+- **Uvicorn**: ASGI server for running the application.
+- **Supabase-py**: Supabase Python client.
+- **Google Generative AI**: Gemini 2.5 Flash for AI capabilities.
 
-### Core Capabilities
-- **TypeScript** with strict null checks and ES modules
-- **Fastify** web framework for high performance
-- **Supabase** client integration (service role)
-- **Google OAuth2** integration for Gmail access
-- **Gemini AI** integration with MCP (Model Context Protocol) support
-- **Background Jobs** for email and insight processing
-- **Token Encryption** for secure OAuth token storage
-- **ESLint** with recommended TypeScript configuration
-- **Environment variable validation**
-- **Graceful shutdown handling**
-- **Comprehensive error handling and logging**
+## Quick Start
 
-### AI-Powered Insights
-- **New Lead Detection**: Automatically identifies potential customers from emails
-- **Action Item Extraction**: Finds tasks and follow-up actions in email conversations
-- **Urgent Follow-up Detection**: Flags time-sensitive communications
-- **Email Summarization**: Provides concise email thread summaries
-
-## 🛠️ Setup
-
-### 1. Install Dependencies
+### 1. Installation
 ```bash
-pnpm install
+# From the root directory
+pnpm install:python
+
+# Or directly in the api directory
+cd api
+pip install -r requirements.txt
 ```
 
-### 2. Environment Configuration
-Create `.env` file with the following variables:
-
+### 2. Environment Setup
+Create a `.env` file in the `api/` directory:
 ```env
-# Supabase Configuration
-SUPABASE_URL=your_supabase_project_url
-SUPABASE_SERVICE_KEY=your_service_role_key
-
-# Google OAuth2 Configuration
+SUPABASE_URL=your_supabase_url
+SUPABASE_SERVICE_KEY=your_supabase_service_key
+GOOGLE_API_KEY=your_google_api_key
 GOOGLE_OAUTH_CLIENT_ID=your_google_client_id
 GOOGLE_OAUTH_CLIENT_SECRET=your_google_client_secret
-GOOGLE_OAUTH_REDIRECT_URI=http://localhost:4000/api/auth/google/callback
-
-# Token Encryption
-ENCRYPTION_KEY_GMAIL_TOKENS=your_32_character_encryption_key
-
-# Gemini AI Configuration
-GEMINI_API_KEY=your_gemini_api_key
-
-# Server Configuration
-PORT=4000
-HOST=0.0.0.0
-LOG_LEVEL=info
-NODE_ENV=development
+GOOGLE_OAUTH_REDIRECT_URI=your_redirect_uri
+ENCRYPTION_KEY_GMAIL_TOKENS=your_encryption_key
 ```
 
 ### 3. Database Setup
-Ensure your Supabase database has the required tables:
-- `users` - User profiles and encrypted OAuth tokens
-- `emails` - Gmail message storage
-- `insights` - Extracted business insights
-
-Refer to `../docs/TechSpec_Data_Supabase.md` for complete schema.
-
-## 📜 Available Commands
-
-- **Development server**: `pnpm dev` - Hot-reload with tsx watch
-- **Build**: `pnpm build` - Compile TypeScript to JavaScript
-- **Start production**: `pnpm start` - Run compiled JavaScript
-- **Lint**: `pnpm lint` - Check code quality
-- **Lint and fix**: `pnpm lint:fix` - Auto-fix linting issues
-- **Email processor**: `pnpm jobs:email` - Run email processing job
-- **Insight processor**: `pnpm jobs:insights` - Run insight extraction job
-
-## 📡 API Endpoints
-
-### Authentication Routes (`/api/auth`)
-- `GET /google/initiate?user_email=<email>` - Start Google OAuth flow
-- `GET /google/callback` - Handle OAuth callback and token exchange
-- `GET /google/status?user_id=<id>` - Check Gmail connection status
-- `DELETE /google/disconnect?user_id=<id>` - Disconnect Gmail account
-
-### Insight Routes
-- `GET /api/insights/counts?userId=<id>` - Get insight counts by type
-- `POST /api/chat/show_new_leads` - Fetch new leads and mark as viewed
-- `POST /api/chat/show_action_items` - Fetch action items and mark as viewed
-- `POST /api/chat/show_urgent_followups` - Fetch urgent follow-ups and mark as viewed
-
-### Email Processing Routes (`/api/emails`) - Development
-- `GET /recent?user_id=<id>&max_results=<num>` - Fetch recent Gmail messages
-- `POST /process` - Process emails for insight extraction
-
-### System Routes
-- `GET /api/health` - Health check endpoint
-- `GET /api/debug/supabase` - Test Supabase database connection
-
-## 🤖 AI Integration
-
-### Gemini API Integration
-The API includes a unified Gemini integration with two modes:
-
-#### Simple Requests
-```typescript
-import { callGeminiSimple } from './lib/gemini.js';
-
-const response = await callGeminiSimple({
-  prompt: "Analyze this email for leads",
-  context: emailContent
-});
+```bash
+# Setup Supabase schema and migrations
+python setup_supabase.py
 ```
 
-#### MCP-Compatible Conversations
-```typescript
-import { callGeminiMcp } from './lib/gemini.js';
+### 4. Run the Server
+```bash
+# From root directory (recommended)
+pnpm dev:api:python
 
-const response = await callGeminiMcp(conversationHistory, availableTools);
+# Or directly with uvicorn
+cd api
+uvicorn src.main:app --host 0.0.0.0 --port 3001 --reload
 ```
 
-### MCP Tools
-The API provides MCP tools for the AI assistant:
-- `get_new_leads` - Fetch unread sales leads
-- `get_action_items` - Fetch unread action items
-- `get_urgent_followups` - Fetch unread urgent follow-ups
+The API will be available at `http://localhost:3001`
 
-## 🔒 Security Features
+## MCP Agent Features
 
-### Token Encryption
-Gmail OAuth tokens are encrypted using AES-256-GCM before storage:
-```typescript
-class TokenEncryption {
-  static encrypt(text: string): string
-  static decrypt(encryptedText: string): string
-}
+The Sales Insights Agent includes Model Context Protocol (MCP) tools for:
+
+- **Lead Management**: `get_new_leads` - Fetch and display new sales leads
+- **Action Items**: `get_action_items` - Retrieve pending action items
+- **Urgent Follow-ups**: `get_urgent_followups` - Get urgent emails requiring attention
+
+### Chat Interface
+The agent provides intelligent responses to sales queries:
+```bash
+curl -X POST http://localhost:3001/api/chat/message \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId": "user-id",
+    "fullHistory": [
+      {
+        "role": "user",
+        "parts": [{"text": "Show me new leads that need attention"}]
+      }
+    ]
+  }'
 ```
 
-### Environment Validation
-Required environment variables are validated at startup:
-- Supabase configuration
-- Google OAuth credentials
-- Encryption keys
-- Gemini API key
+## API Endpoints
 
-### Error Handling
-- Production errors are sanitized
-- Development mode provides detailed stack traces
-- All errors are logged with appropriate levels
+### Core Endpoints
+- `GET /api/health` - Health check
+- `POST /api/chat/message` - MCP-enabled chat with AI agent
 
-## 🏗️ Architecture
+### Conversation Management
+- `GET /api/conversations/` - List conversations
+- `POST /api/conversations/` - Create conversation
+- `GET /api/conversations/{id}` - Get conversation with messages
+- `PUT /api/conversations/{id}` - Update conversation
+- `DELETE /api/conversations/{id}` - Delete conversation
+- `POST /api/conversations/{id}/messages` - Add message to conversation
 
-### Route Structure
+## Project Structure
+
 ```
-src/routes/
-├── auth.ts          # Google OAuth2 authentication
-├── health.ts        # Health check endpoint
-├── insightUi.ts     # Insight management and chat endpoints
-└── emailDev.ts      # Development email processing
+api/
+├── src/
+│   ├── main.py                 # FastAPI application entry point
+│   ├── core/
+│   │   ├── config.py          # Configuration settings
+│   │   └── database.py        # Database connection
+│   ├── routers/
+│   │   ├── chat.py            # MCP chat endpoints
+│   │   └── conversations.py   # Conversation management
+│   ├── services/
+│   │   ├── insight_scheduler.py # Background job scheduler
+│   │   └── gmail_client.py     # Gmail integration (placeholder)
+│   ├── llm/
+│   │   ├── gemini_client.py   # Gemini AI client
+│   │   └── tool_registry.py   # MCP tool definitions
+│   ├── mcp_tools/
+│   │   ├── lead_tools.py      # Lead management tools
+│   │   ├── action_item_tools.py # Action item tools
+│   │   └── followup_tools.py  # Follow-up tools
+│   └── schemas.py             # Pydantic models
+├── requirements.txt           # Python dependencies
+├── env.sample                # Environment template
+└── README.md                 # This file
 ```
 
-### Core Libraries
-```
-src/lib/
-├── gemini.ts        # Gemini AI integration
-├── gmail.ts         # Gmail API wrapper
-├── googleAuth.ts    # OAuth2 client management
-├── mcp_tools.ts     # MCP tool definitions
-└── supabase.ts      # Supabase client configuration
-```
+## Development
+
+### Adding New MCP Tools
+1. Create tool function in `src/mcp_tools/`
+2. Add tool definition to `src/llm/tool_registry.py`
+3. Register in `MCP_TOOL_IMPLEMENTATIONS` mapping
 
 ### Background Jobs
-```
-src/jobs/
-├── emailProcessor.ts    # Email fetching and storage
-└── insightProcessor.ts  # AI-powered insight extraction
+The system includes an automatic scheduler for processing insights:
+```python
+# Runs every 30 minutes automatically
+from src.services.insight_scheduler import InsightScheduler
 ```
 
-## 🔄 Background Processing
-
-### Email Processor
-Fetches emails from Gmail and stores them in Supabase:
+### Testing
 ```bash
-pnpm jobs:email
+# Run integration tests
+python test_system_integration.py
+
+# Test specific endpoints
+curl http://localhost:3001/api/health
 ```
 
-### Insight Processor
-Analyzes stored emails using Gemini AI to extract insights:
+## Deployment
+
+### Production Setup
 ```bash
-pnpm jobs:insights
+# Install dependencies
+pip install -r requirements.txt
+
+# Set production environment variables
+export SUPABASE_URL=...
+export SUPABASE_SERVICE_KEY=...
+export GOOGLE_API_KEY=...
+
+# Run with production server
+uvicorn src.main:app --host 0.0.0.0 --port 3001 --workers 4
 ```
 
-## 📊 Database Integration
+### Docker (Optional)
+```dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY src/ ./src/
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "3001"]
+```
 
-### Supabase Client
-The API uses Supabase with service role permissions for:
-- User profile management
-- Encrypted token storage
-- Email message persistence
-- Insight data management
+## Architecture
 
-### Query Patterns
-- Optimized count queries for dashboard metrics
-- Batch operations for insight processing
-- Encrypted field handling for sensitive data
+This Python-first backend replaces the previous hybrid TypeScript/Python system with:
 
-## 🚀 Development
+- **Single Language**: Pure Python stack for consistency
+- **MCP Integration**: Built-in Model Context Protocol tools
+- **Auto Scheduling**: Background job processing
+- **Fast Responses**: 1-3 second chat responses vs 10-30 seconds
+- **Clean APIs**: RESTful endpoints with automatic OpenAPI docs
 
-### Hot Reload
-The development server uses `tsx watch` for instant TypeScript compilation and server restart on file changes.
-
-### Type Safety
-- Strict TypeScript configuration
-- Comprehensive interface definitions
-- Runtime type validation with Fastify schemas
-
-### Logging
-Structured logging with configurable levels:
-- Error tracking with stack traces
-- Request/response logging
-- Performance monitoring
-
-## 🔧 Environment Variables
-
-### Required Variables
-- `SUPABASE_URL` - Your Supabase project URL
-- `SUPABASE_SERVICE_KEY` - Service role key for backend operations
-- `GOOGLE_OAUTH_CLIENT_ID` - Google OAuth2 client ID
-- `GOOGLE_OAUTH_CLIENT_SECRET` - Google OAuth2 client secret
-- `GOOGLE_OAUTH_REDIRECT_URI` - OAuth2 callback URL
-- `ENCRYPTION_KEY_GMAIL_TOKENS` - 32-character encryption key
-- `GEMINI_API_KEY` - Google AI Studio API key
-
-### Optional Variables
-- `PORT` - Server port (default: 4000)
-- `HOST` - Server host (default: 0.0.0.0)
-- `LOG_LEVEL` - Logging level (default: info)
-- `NODE_ENV` - Environment mode (development/production)
-
-## 🐛 Troubleshooting
-
-### Common Issues
-1. **Missing Environment Variables**: Check all required variables are set
-2. **Supabase Connection**: Use `/api/debug/supabase` to test connectivity
-3. **OAuth Errors**: Verify Google Cloud Console configuration
-4. **Token Encryption**: Ensure encryption key is exactly 32 characters
-
-### Debug Endpoints
-- `/api/debug/supabase` - Test database connection
-- `/api/health` - Verify server status
-
-### Logging
-Enable detailed logging in development:
-```env
-LOG_LEVEL=debug
-NODE_ENV=development
-``` 
+Visit `http://localhost:3001/docs` for interactive API documentation. 

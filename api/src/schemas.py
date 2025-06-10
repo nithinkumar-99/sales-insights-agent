@@ -1,8 +1,54 @@
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional, Dict, Any, Literal, Union
 from datetime import datetime
+from enum import Enum
 
 # --- Gemini Specific Schemas (mirroring GeminiContent, GeminiPart for clarity) ---
+
+class ParsedGeminiToolCall(BaseModel):
+    name: str
+    args: Dict[str, Any]
+
+class ParsedGeminiResponse(BaseModel):
+    text: Optional[str] = None
+    tool_calls: Optional[List[ParsedGeminiToolCall]] = None
+
+class GLType(str, Enum):
+    """Google Language Type enum for parameter schemas."""
+    STRING = "STRING"
+    INTEGER = "INTEGER"
+    NUMBER = "NUMBER"
+    BOOLEAN = "BOOLEAN"
+    ARRAY = "ARRAY"
+    OBJECT = "OBJECT"
+
+class GeminiParameterProperty(BaseModel):
+    type: GLType
+    description: Optional[str] = None
+
+class GeminiParameterSchema(BaseModel):
+    type: GLType
+    description: Optional[str] = None
+    properties: Optional[Dict[str, GeminiParameterProperty]] = None
+    required: Optional[List[str]] = None
+    items: Optional['GeminiParameterSchema'] = None
+
+class GeminiFunctionDeclaration(BaseModel):
+    name: str
+    description: str
+    parameters: Optional[GeminiParameterSchema] = None
+
+class GeminiTool(BaseModel):
+    function_declarations: List[GeminiFunctionDeclaration]
+
+class GeminiMessage(BaseModel):
+    role: Literal['user', 'model', 'function']
+    parts: List['GeminiPart']
+
+class GeminiResponse(BaseModel):
+    text: str
+    tool_calls: List[Dict[str, Any]]
+    parts: List['GeminiPart']
 class GeminiFunctionCall(BaseModel):
     name: str
     args: Dict[str, Any]
@@ -25,13 +71,15 @@ class GeminiContent(BaseModel):
 
 # Lead Data (content part of an Insight or return from a tool)
 class LeadSchemaContent(BaseModel):
-    name: Optional[str] = Field(None, description="Contact's full name")
-    company: Optional[str] = Field(None, description="Company name")
+    contact_name: Optional[str] = Field(None, description="Contact's full name")
+    company_name: Optional[str] = Field(None, description="Company name")
     email: Optional[EmailStr] = Field(None, description="Contact's email address")
     phone: Optional[str] = Field(None, description="Contact's phone number")
+    lead_score: Optional[int] = Field(None, description="Lead score (1-10)")
+    contact_info: Optional[str] = Field(None, description="Additional contact information")
+    next_steps: Optional[str] = Field(None, description="Suggested next steps")
     summary: Optional[str] = Field(None, description="A brief summary of the lead or interaction")
-    source: Optional[str] = Field(None, description="Source of the lead, or a summary if other specific summary field isn't used")
-    # Add other fields your LeadListComponent expects or your LLM might generate
+    source: Optional[str] = Field(None, description="Source of the lead")
 
 class LeadSchema(BaseModel):
     id: str = Field(description="Unique ID of the lead insight")
@@ -41,10 +89,14 @@ class LeadSchema(BaseModel):
 
 # Action Item Data
 class ActionItemSchemaContent(BaseModel):
-    task: Optional[str] = Field(None, description="The described action item or task")
+    task_description: Optional[str] = Field(None, description="The described action item or task")
+    priority_level: Optional[str] = Field('medium', description="Priority of the task (high/medium/low)")
+    due_date: Optional[str] = Field(None, description="Suggested or parsed due date")
+    contact_name: Optional[str] = Field(None, description="Contact associated with the task")
+    estimated_time: Optional[str] = Field(None, description="Estimated time to complete")
+    task: Optional[str] = Field(None, description="Alternative field for task description")
     description: Optional[str] = Field(None, description="Further details or context about the task")
     priority: Optional[Literal['high', 'medium', 'low']] = Field('medium', description="Priority of the task")
-    due_date: Optional[str] = Field(None, description="Suggested or parsed due date (e.g., YYYY-MM-DD)")
     assignee: Optional[str] = Field(None, description="Person or entity assigned to the task")
 
 class ActionItemSchema(BaseModel):
@@ -148,3 +200,46 @@ class UrgentEmail(BaseModel):
     urgencyReason: str
     urgencyScore: int
     createdAt: datetime 
+
+# Conversation management schemas
+class ConversationCreate(BaseModel):
+    title: str
+    userId: str
+
+class ConversationUpdate(BaseModel):
+    title: Optional[str] = None
+    is_archived: Optional[bool] = None
+
+class MessageCreate(BaseModel):
+    conversationId: str
+    role: Literal['user', 'assistant', 'system']
+    content: str
+    metadata: Optional[Dict[str, Any]] = None
+
+class Message(BaseModel):
+    id: str
+    conversationId: str
+    role: Literal['user', 'assistant', 'system']
+    content: str
+    metadata: Dict[str, Any]
+    createdAt: datetime
+
+class Conversation(BaseModel):
+    id: str
+    userId: str
+    title: str
+    lastMessageAt: datetime
+    createdAt: datetime
+    updatedAt: datetime
+    isArchived: bool
+    messageCount: Optional[int] = None
+
+class ConversationWithMessages(BaseModel):
+    id: str
+    userId: str
+    title: str
+    lastMessageAt: datetime
+    createdAt: datetime
+    updatedAt: datetime
+    isArchived: bool
+    messages: List[Message] 

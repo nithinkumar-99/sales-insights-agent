@@ -26,7 +26,7 @@ ENCRYPTION_KEY_GMAIL_TOKENS=your_32_character_encryption_key
 
 **Google Gemini AI**
 ```env
-GEMINI_API_KEY=your_gemini_api_key_from_google_ai_studio
+GOOGLE_API_KEY=your_google_api_key_from_google_ai_studio
 ```
 
 #### Optional Environment Variables
@@ -160,7 +160,7 @@ GOOGLE_OAUTH_CLIENT_ID=your_production_client_id
 GOOGLE_OAUTH_CLIENT_SECRET=your_production_client_secret
 GOOGLE_OAUTH_REDIRECT_URI=https://your-domain.com/api/auth/google/callback
 ENCRYPTION_KEY_GMAIL_TOKENS=your_secure_32_character_key
-GEMINI_API_KEY=your_production_gemini_key
+GOOGLE_API_KEY=your_production_gemini_key
 PORT=4000
 HOST=0.0.0.0
 LOG_LEVEL=warn
@@ -341,7 +341,7 @@ node -e "
 const required = [
   'SUPABASE_URL', 'SUPABASE_SERVICE_KEY',
   'GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET',
-  'ENCRYPTION_KEY_GMAIL_TOKENS', 'GEMINI_API_KEY'
+  'ENCRYPTION_KEY_GMAIL_TOKENS', 'GOOGLE_API_KEY'
 ];
 required.forEach(key => {
   if (!process.env[key]) console.log(\`Missing: \${key}\`);

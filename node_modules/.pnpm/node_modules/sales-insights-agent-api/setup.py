@@ -33,7 +33,7 @@ def setup_environment():
         print("Please create a .env file with the following variables:")
         print("- SUPABASE_URL")
         print("- SUPABASE_SERVICE_KEY")
-        print("- GEMINI_API_KEY")
+        print("- GOOGLE_API_KEY")
         print("- GOOGLE_OAUTH_CLIENT_ID")
         print("- GOOGLE_OAUTH_CLIENT_SECRET")
         print("- GOOGLE_OAUTH_REDIRECT_URI")

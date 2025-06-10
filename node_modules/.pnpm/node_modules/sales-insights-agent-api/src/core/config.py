@@ -4,11 +4,11 @@ from typing import Optional
 
 class Settings(BaseSettings):
     APP_NAME: str = "Sales Insights Agent API"
-    LOG_LEVEL: str = "debug"
+    LOG_LEVEL: str = "info"
     
-    SUPABASE_URL: str
-    SUPABASE_SERVICE_KEY: str  # Changed from SUPABASE_KEY for clarity and convention
-    GEMINI_API_KEY: str
+    SUPABASE_URL: Optional[str] = None
+    SUPABASE_SERVICE_KEY: Optional[str] = None  # Changed from SUPABASE_KEY for clarity and convention
+    GOOGLE_API_KEY: Optional[str] = None
 
     # Optional: for OAuth if you implement it in Python
     GOOGLE_OAUTH_CLIENT_ID: Optional[str] = None

@@ -1,159 +1,130 @@
 # api/src/llm/gemini_client.py
-import google.generativeai as genai
-import logging
-from typing import List, Dict, Any, Optional
-from pydantic import BaseModel
 
-try:
-    from ..core.config import settings  # Relative import for settings
-    from ..schemas import GeminiContent, GeminiFunctionCall, GeminiPart  # Assuming these are in schemas.py
-except ImportError:
-    # Fallback for direct execution
-    import sys
-    import os
-    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-    from core.config import settings
-    from schemas import GeminiContent, GeminiFunctionCall, GeminiPart
+import logging
+from google import genai
+from google.genai import types
+from typing import List, Optional
+
+# Correctly import from our project's schemas and config
+from ..core.config import get_settings
+from ..schemas import GeminiContent, GeminiTool, ParsedGeminiResponse, ParsedGeminiToolCall
 
 logger = logging.getLogger(__name__)
-logging.basicConfig(level=settings.LOG_LEVEL.upper())  # Configure logging level
 
-# Configure the Gemini client with the API key
-try:
-    genai.configure(api_key=settings.GEMINI_API_KEY)
-    logger.info("Google Generative AI client configured successfully.")
-except Exception as e:
-    logger.error(f"Error configuring Google Generative AI client: {e}", exc_info=True)
-    # Depending on how critical this is at startup, you might raise the exception
+# Get settings instance
+settings = get_settings()
 
-# Define a more specific structure for what our call_gemini returns
-class ParsedGeminiToolCall(BaseModel):  # Need to import BaseModel from pydantic
-    name: str
-    args: Dict[str, Any]
-
-class ParsedGeminiResponse(BaseModel):  # Need to import BaseModel from pydantic
-    text: Optional[str] = None
-    tool_calls: Optional[List[ParsedGeminiToolCall]] = None  # Changed from functionCall to tool_calls to match OpenAI/Langchain better if preferred, or keep functionCall
-                                                          # The Gemini SDK uses 'function_calls' in its response objects.
-
-# Define structures for Tool and FunctionDeclaration to match Gemini SDK needs
-# These are for constructing the 'tools' argument for the Gemini API
-class GeminiParameterSchema(BaseModel):  # Pydantic model for JSON schema
-    type: str  # e.g., "object", "string", "integer"
-    properties: Optional[Dict[str, Any]] = None
-    required: Optional[List[str]] = None
-    description: Optional[str] = None  # For object properties
-
-class GeminiFunctionDeclaration(BaseModel):
-    name: str
-    description: str
-    parameters: Optional[GeminiParameterSchema] = None  # JSON Schema for parameters
-
-class GeminiTool(BaseModel):
-    function_declarations: List[GeminiFunctionDeclaration]
-
+# The new SDK does not require a global configure() call. 
+# The client will automatically use the GOOGLE_API_KEY environment variable.
 
 async def call_gemini(
-    history: List[GeminiContent],  # Expecting Pydantic models from schemas.py
-    tools: Optional[List[GeminiTool]] = None,  # Expecting Pydantic models
+    history: List[GeminiContent],
+    tools: Optional[List[GeminiTool]] = None,
     temperature: float = 0.7,
     max_output_tokens: int = 2048,
-    model_name: str = "gemini-1.5-flash-latest"  # Or your preferred model
+    model_name: str = "gemini-1.5-flash-latest"
 ) -> ParsedGeminiResponse:
     """
-    Calls the Gemini API with conversation history and optional tools.
-    Parses the response to extract text or function calls.
+    Calls the Gemini API using the new google-genai SDK's async client.
+    This function is now fully compliant with the migration guide.
     """
-    if not genai.api_key:  # Check if API key was configured
-        logger.error("Gemini API key not configured. Cannot call API.")
-        raise ValueError("Gemini API key is not configured.")
+    if not settings.GOOGLE_API_KEY:
+        raise ValueError("GOOGLE_API_KEY is not set in the environment.")
 
-    logger.debug(f"Calling Gemini model: {model_name}")
-    logger.debug(f"Gemini call history: {[msg.model_dump(exclude_none=True) for msg in history]}")
+    # 1. Initialize the client with explicit API key (as per the migration doc)
+    client = genai.Client(api_key=settings.GOOGLE_API_KEY)
+
+    # 2. Prepare the request configuration
+    sdk_history = [msg.model_dump(exclude_none=True, mode='json') for msg in history]
+    
+    generation_config = types.GenerateContentConfig(
+        temperature=temperature,
+        max_output_tokens=max_output_tokens,
+    )
+    
+    # 3. Convert tools to the correct SDK format
+    sdk_tools = None
     if tools:
-        logger.debug(f"Gemini call tools: {[tool.model_dump(exclude_none=True) for tool in tools]}")
+        sdk_tools = []
+        for tool in tools:
+            # Each tool contains function_declarations
+            function_declarations = []
+            for func_decl in tool.function_declarations:
+                # Convert our schema to types.FunctionDeclaration
+                parameters_schema = None
+                if func_decl.parameters:
+                    # Convert our parameter schema to types.Schema
+                    def convert_schema(schema):
+                        schema_dict = {
+                            'type': schema.type.value,  # Convert enum to string
+                        }
+                        if hasattr(schema, 'description') and schema.description:
+                            schema_dict['description'] = schema.description
+                        if hasattr(schema, 'properties') and schema.properties:
+                            schema_dict['properties'] = {
+                                k: convert_schema(v) for k, v in schema.properties.items()
+                            }
+                        if hasattr(schema, 'required') and schema.required:
+                            schema_dict['required'] = schema.required
+                        if hasattr(schema, 'items') and schema.items:
+                            schema_dict['items'] = convert_schema(schema.items)
+                        return types.Schema(**schema_dict)
+                    
+                    parameters_schema = convert_schema(func_decl.parameters)
+                
+                # Create the function declaration
+                function_declaration = types.FunctionDeclaration(
+                    name=func_decl.name,
+                    description=func_decl.description,
+                    parameters=parameters_schema
+                )
+                function_declarations.append(function_declaration)
+            
+            # Create the tool with function declarations
+            sdk_tool = types.Tool(function_declarations=function_declarations)
+            sdk_tools.append(sdk_tool)
 
     try:
-        model = genai.GenerativeModel(
-            model_name=model_name,
-            # safety_settings=... # Add safety settings if needed
-            generation_config=genai.types.GenerationConfig(  # Use SDK's GenerationConfig
-                temperature=temperature,
-                max_output_tokens=max_output_tokens,
-                # top_p=...,
-                # top_k=...
-            ),
-            tools=tools  # Pass Pydantic models directly if SDK supports it, or convert to dicts
+        # 4. Use the correct async method: client.aio.models.generate_content
+        logger.debug(f"Calling Gemini model '{model_name}' with config.")
+        
+        response = await client.aio.models.generate_content(
+            model=f"models/{model_name}",
+            contents=sdk_history,
+            config=generation_config.model_copy(update={'tools': sdk_tools} if sdk_tools else {})
         )
-        
-        # Convert Pydantic history to list of dicts if SDK expects raw dicts
-        # The SDK often handles Pydantic models directly or via .model_dump()
-        # For genai.GenerativeModel.generate_content, contents should be list of Content (or dicts)
-        # GeminiContent from schemas.py should map to this.
-        contents_for_sdk = [msg.model_dump(exclude_none=True) for msg in history]
 
-        response = await model.generate_content_async(  # Use async version
-            contents=contents_for_sdk,
-            # tools are configured on the model instance now
-        )
-        
-        logger.debug(f"Raw Gemini response: {response}")
-
-        # Process the response
-        # The Gemini Python SDK response structure is usually response.candidates[0].content.parts
-        # A part can have text or function_call
-        
-        # Check for safety blocks first
         if not response.candidates:
-             if hasattr(response, 'prompt_feedback') and response.prompt_feedback.block_reason:
-                logger.error(f"Gemini request blocked due to safety settings: {response.prompt_feedback.block_reason_message}")
-                raise ValueError(f"Gemini request blocked by safety filter: {response.prompt_feedback.block_reason_message}")
-             logger.error("No candidates in Gemini response.")
-             raise ValueError("No candidates received from Gemini.")
+            logger.error("Gemini response has no candidates. Check safety settings or prompt.")
+            if hasattr(response, 'prompt_feedback') and response.prompt_feedback.block_reason:
+                raise ValueError(f"Request blocked by safety filter: {response.prompt_feedback.block_reason}")
+            raise ValueError("No valid response from Gemini model.")
 
         candidate = response.candidates[0]
         
-        # Further safety check on candidate level
-        # Valid finish reasons that allow content processing
-        valid_finish_reasons = ["STOP", "MAX_TOKENS", "TOOL_CALLS"]
-        if candidate.finish_reason.name not in valid_finish_reasons:
-             # If finish_reason is SAFETY, BLOCKLIST, etc.
-            if candidate.finish_reason.name == "SAFETY":
-                logger.error(f"Gemini response candidate blocked due to safety: {candidate.safety_ratings}")
-                raise ValueError("Gemini response candidate blocked by safety filter.")
-            elif candidate.finish_reason.name in ["BLOCKLIST", "PROHIBITED_CONTENT", "SPII"]:
-                logger.error(f"Gemini response candidate blocked due to content policy: {candidate.finish_reason.name}")
-                raise ValueError(f"Gemini response candidate blocked by content filter: {candidate.finish_reason.name}")
-            # Could also be RECITATION, etc.
-            logger.warn(f"Gemini candidate finished with reason: {candidate.finish_reason.name}. May not have expected content.")
-
-
-        all_text_parts = []
-        all_tool_calls = []
-
+        # 5. Process the response
+        text_parts = []
+        tool_calls = []
         for part in candidate.content.parts:
-            if hasattr(part, 'text') and part.text:
-                all_text_parts.append(part.text)
+            if part.text:
+                text_parts.append(part.text)
             if hasattr(part, 'function_call') and part.function_call:
-                # Convert SDK's FunctionCall to our ParsedGeminiToolCall
-                all_tool_calls.append(ParsedGeminiToolCall(
+                tool_calls.append(ParsedGeminiToolCall(
                     name=part.function_call.name,
-                    args=dict(part.function_call.args)  # SDK args is a 'Struct' like dict
+                    args=dict(part.function_call.args)
                 ))
         
-        # Consolidate response
-        final_text = "\n".join(all_text_parts) if all_text_parts else None
+        final_text = "\n".join(text_parts) if text_parts else None
         
-        if not final_text and not all_tool_calls:
-             # If no text and no tool calls, but also no error, it might be an empty response.
-             # Or if finish_reason was like MAX_TOKENS.
-             logger.warn(f"Gemini response contained no text and no tool calls. Finish reason: {candidate.finish_reason.name}")
-             # Return empty text so the agent loop knows nothing more came from LLM this turn.
-             final_text = ""  # Or handle as an error depending on desired behavior
+        if final_text is None and not tool_calls:
+            logger.warning(f"Gemini response contained no text and no tool calls. Finish reason: {candidate.finish_reason}")
+            final_text = ""
 
-        return ParsedGeminiResponse(text=final_text, tool_calls=all_tool_calls if all_tool_calls else None)
+        return ParsedGeminiResponse(
+            text=final_text,
+            tool_calls=tool_calls if tool_calls else None
+        )
 
     except Exception as e:
-        logger.error(f"Error calling Gemini API or processing response: {e}", exc_info=True)
-        # Re-raise or return a custom error object that the agent loop can handle
-        raise  # Or: return ParsedGeminiResponse(text=f"Error communicating with AI: {e}") 
+        logger.error(f"Error during Gemini API call: {e}", exc_info=True)
+        raise 

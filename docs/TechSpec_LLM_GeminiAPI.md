@@ -34,7 +34,7 @@ export async function callGemini(
 
 ### Environment Variables
 ```env
-GEMINI_API_KEY=your_gemini_api_key_from_google_ai_studio
+GOOGLE_API_KEY=your_google_api_key_from_google_ai_studio
 ```
 
 ### API Endpoint
@@ -47,7 +47,7 @@ Authentication: API Key via query parameter
 ```typescript
 const axiosClient = axios.create({
   baseURL: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent',
-  params: { key: process.env.GEMINI_API_KEY },
+  params: { key: process.env.GOOGLE_API_KEY },
   timeout: 20_000, // 20 second timeout
 });
 ```

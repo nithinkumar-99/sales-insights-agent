@@ -122,8 +122,8 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "debug"
     
     SUPABASE_URL: str
-    SUPABASE_KEY: str  # Use service key for admin actions
-    GEMINI_API_KEY: str
+    SUPABASE_SERVICE_KEY: str  # Use service key for admin actions
+    GOOGLE_API_KEY: str
 
     # OAuth configuration
     GOOGLE_OAUTH_CLIENT_ID: Optional[str] = None
@@ -146,7 +146,7 @@ from supabase import create_client, Client as SupabaseClient
 from .config import settings
 
 supabase_url: str = settings.SUPABASE_URL
-supabase_key: str = settings.SUPABASE_KEY
+    supabase_key: str = settings.SUPABASE_SERVICE_KEY
 
 try:
     supabase_client: SupabaseClient = create_client(supabase_url, supabase_key)
@@ -437,7 +437,7 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(level=settings.LOG_LEVEL.upper())
 
 try:
-    genai.configure(api_key=settings.GEMINI_API_KEY)
+    genai.configure(api_key=settings.GOOGLE_API_KEY)
     logger.info("Google Generative AI client configured successfully.")
 except Exception as e:
     logger.error(f"Error configuring Google Generative AI client: {e}", exc_info=True)
@@ -782,7 +782,7 @@ GOOGLE_OAUTH_REDIRECT_URI=http://localhost:3001/api/auth/google/callback
 ENCRYPTION_KEY_GMAIL_TOKENS=your_32_character_encryption_key
 
 # AI
-GEMINI_API_KEY=your_gemini_api_key
+GOOGLE_API_KEY=your_google_api_key
 
 # Server
 PORT=3001

@@ -1,18 +1,52 @@
-fastapi==0.104.1
-uvicorn[standard]==0.24.0
+# Core FastAPI and web framework dependencies
+fastapi>=0.104.1,<0.115.0
+uvicorn[standard]>=0.24.0,<0.32.0
 pydantic[email]>=2.7.0,<3.0.0
 pydantic-settings>=2.0.0,<3.0.0
-python-multipart==0.0.6
-python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
-python-dotenv==1.0.0
-httpx>=0.24.0,<0.25.0
+python-multipart>=0.0.6,<0.1.0
+python-dotenv>=1.0.0,<2.0.0
+
+# HTTP client and networking
+httpx>=0.24.0,<0.29.0
+requests>=2.31.0,<3.0.0
+websockets>=11.0.0,<16.0.0
+
+# Database and storage
 supabase>=2.0.0,<3.0.0
-google-generativeai>=0.3.0,<1.0.0
-google-auth>=2.20.0,<3.0.0
+
+# Google AI and authentication
+google-genai>=0.1.0,<2.0.0
+google-api-python-client>=2.0.0,<3.0.0
 google-auth-oauthlib>=1.0.0,<2.0.0
+google-auth>=2.0.0,<3.0.0
+
+# Security and authentication
+python-jose[cryptography]>=3.3.0,<4.0.0
+passlib[bcrypt]>=1.7.4,<2.0.0
+cryptography>=41.0.0,<44.0.0
+
+# File handling and utilities
+aiofiles>=23.0.0,<25.0.0
+jinja2>=3.1.0,<4.0.0
+anyio>=3.7.1,<5.0.0
+
+# Email and calendar integration
+google-api-core>=2.0.0,<3.0.0
 google-auth-httplib2>=0.1.0,<1.0.0
-googleapis-common-protos>=1.60.0,<2.0.0
-cryptography>=41.0.0,<42.0.0
-aiofiles>=23.0.0,<24.0.0
-jinja2>=3.1.0,<4.0.0 
+
+# Background tasks and scheduling
+apscheduler>=3.10.0,<4.0.0
+
+# Development and testing
+pytest>=7.0.0,<8.0.0
+pytest-asyncio>=0.21.0,<1.0.0
+
+# Logging and monitoring
+structlog>=23.0.0,<24.0.0
+
+# Data validation and parsing
+email-validator>=2.0.0,<3.0.0
+python-dateutil>=2.8.0,<3.0.0
+
+# JSON and data handling
+orjson>=3.9.0,<4.0.0 

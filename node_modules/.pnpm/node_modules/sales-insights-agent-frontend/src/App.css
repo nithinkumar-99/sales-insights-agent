@@ -1,9 +1,4 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
-}
+/* The new layout doesn't require these root styles. They are removed to allow for a full-screen layout controlled by Index.tsx */
 
 .logo {
   height: 6em;
