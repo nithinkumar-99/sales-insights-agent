@@ -4,7 +4,7 @@ from typing import Optional
 
 class Settings(BaseSettings):
     APP_NAME: str = "Sales Insights Agent API"
-    LOG_LEVEL: str = "info"
+    LOG_LEVEL: str = "debug"
     
     SUPABASE_URL: Optional[str] = None
     SUPABASE_SERVICE_KEY: Optional[str] = None  # Changed from SUPABASE_KEY for clarity and convention

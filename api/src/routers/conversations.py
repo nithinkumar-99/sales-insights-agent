@@ -164,19 +164,30 @@ async def delete_conversation(
 ):
     """Delete a conversation and all its messages"""
     try:
+        print(f"Attempting to delete conversation {conversation_id} for user {user_id}")
+        
+        # First check if conversation exists
+        check_result = supabase.table("conversations").select("id").eq("id", conversation_id).eq("user_id", user_id).execute()
+        if not check_result.data:
+            print(f"Conversation {conversation_id} not found for user {user_id}")
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        
         # Delete messages first (due to foreign key constraint)
-        supabase.table("messages").delete().eq("conversation_id", conversation_id).execute()
+        messages_result = supabase.table("messages").delete().eq("conversation_id", conversation_id).execute()
+        print(f"Deleted {len(messages_result.data) if messages_result.data else 0} messages for conversation {conversation_id}")
         
         # Delete conversation
         result = supabase.table("conversations").delete().eq("id", conversation_id).eq("user_id", user_id).execute()
+        print(f"Deleted conversation {conversation_id}: {len(result.data) if result.data else 0} rows affected")
         
         if not result.data:
-            raise HTTPException(status_code=404, detail="Conversation not found")
+            raise HTTPException(status_code=404, detail="Conversation not found or already deleted")
         
-        return {"message": "Conversation deleted successfully"}
+        return {"message": "Conversation deleted successfully", "deleted_conversation_id": conversation_id}
     except HTTPException:
         raise
     except Exception as e:
+        print(f"Error deleting conversation {conversation_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to delete conversation: {str(e)}")
 
 @router.post("/{conversation_id}/messages", response_model=Message)

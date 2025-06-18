@@ -139,9 +139,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle, onConve
               <div className="h-full overflow-y-auto scrollbar-hide">
               <div className="space-y-1">
                   {conversations.map((conversation) => (
-                    <div key={conversation.id} className="group flex items-center">
+                    <div key={conversation.id} className="group flex items-center gap-1">
                       <div 
-                        className={`flex-1 cursor-pointer rounded-lg p-2 hover:bg-gray-200 transition-colors ${
+                        className={`flex-1 min-w-0 cursor-pointer rounded-lg p-2 hover:bg-gray-200 transition-colors ${
                           currentConversation?.id === conversation.id ? 'bg-gray-200' : ''
                         }`}
                         onClick={() => handleConversationClick(conversation.id)}
@@ -179,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle, onConve
                       </div>
                       
                       {/* Action buttons */}
-                      <div className="opacity-0 group-hover:opacity-100 flex items-center space-x-1 transition-opacity">
+                      <div className="opacity-0 group-hover:opacity-100 flex items-center space-x-1 transition-opacity flex-shrink-0">
                     <Button
                       variant="ghost"
                           size="sm"

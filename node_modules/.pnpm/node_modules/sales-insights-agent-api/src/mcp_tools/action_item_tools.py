@@ -11,43 +11,75 @@ async def get_action_items(
     args: Dict[str, Any]
 ) -> List[Dict[str, Any]]:
     """
-    Fetches new, unread action item insights for the current user.
+    Fetches action item insights for the current user, prioritized by priority and recency.
+    Includes email content automatically so Gemini has full context.
     """
     logger.info(f"[MCP Tool: get_action_items] Called for userId: {user_id}")
     try:
-        # CORRECTED QUERY: Use `type` and `is_read`
+        # Get action items first
         response = supabase.table("insights") \
             .select("id, email_id, content, created_at") \
             .eq("user_id", user_id) \
             .eq("type", "action_item") \
-            .eq("is_read", False) \
             .order("created_at", desc=True) \
-            .limit(5) \
+            .limit(10) \
             .execute()
 
         if not response.data:
-            logger.info("[MCP Tool: get_action_items] No new action items found.")
+            logger.info("[MCP Tool: get_action_items] No action items found")
             return []
 
-        logger.info(f"[MCP Tool: get_action_items] Found {len(response.data)} action items.")
+        logger.info(f"[MCP Tool: get_action_items] Found {len(response.data)} action items")
 
-        # Mark as read
-        item_ids = [item['id'] for item in response.data]
-        if item_ids:
-            supabase.table("insights") \
-                .update({"is_read": True}) \
-                .in_("id", item_ids) \
-                .execute()
-
-        # Transform data to match schema
+        # Transform data and fetch email content for each item
         results = []
         for item in response.data:
-            results.append({
+            content = item.get("content", {})
+            
+            # Extract priority for sorting
+            priority = content.get("priority_level", content.get("priority", "medium"))
+            priority_score = {"high": 3, "medium": 2, "low": 1}.get(priority.lower(), 2)
+            
+            result = {
                 "id": item.get("id"),
                 "email_id": item.get("email_id"),
-                "content": item.get("content", {}),
+                "priority": priority,
+                "priority_score": priority_score,
+                "content": content,
                 "created_at": item.get("created_at")
-            })
+            }
+            
+            # Fetch email content if email_id exists
+            if item.get("email_id"):
+                try:
+                    email_response = supabase.table("emails") \
+                        .select("subject, sender, recipient, body, received_at") \
+                        .eq("id", item["email_id"]) \
+                        .eq("user_id", user_id) \
+                        .execute()
+                    
+                    if email_response.data:
+                        email_data = email_response.data[0]
+                        result["email"] = {
+                            "subject": email_data.get("subject", "No Subject"),
+                            "sender": email_data.get("sender", "Unknown Sender"),
+                            "recipient": email_data.get("recipient", ""),
+                            "body": email_data.get("body", ""),
+                            "received_at": email_data.get("received_at")
+                        }
+                    else:
+                        result["email"] = {"subject": "Email not found", "sender": "", "recipient": "", "body": "", "received_at": ""}
+                except Exception as e:
+                    logger.warning(f"Failed to fetch email {item['email_id']}: {e}")
+                    result["email"] = {"subject": "Email fetch failed", "sender": "", "recipient": "", "body": "", "received_at": ""}
+            else:
+                result["email"] = {"subject": "No email associated", "sender": "", "recipient": "", "body": "", "received_at": ""}
+            
+            results.append(result)
+
+        # Sort by priority (highest first), then by recency
+        results.sort(key=lambda x: (-x["priority_score"], x["created_at"]), reverse=True)
+
         return results
 
     except Exception as e:

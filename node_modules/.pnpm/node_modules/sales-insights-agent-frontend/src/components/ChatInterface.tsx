@@ -248,7 +248,7 @@ Title:`;
               <div className="flex items-center justify-center mb-6">
                 <Sparkles className="h-8 w-8 text-orange-500 mr-3" />
                 <h1 className="text-4xl font-normal text-gray-800">
-                  {currentConversation ? `Continue: ${currentConversation.title}` : "How's it going, Sales Pro?"}
+                  Ready to boost your sales?
                 </h1>
               </div>
             </div>

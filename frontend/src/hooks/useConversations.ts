@@ -40,16 +40,30 @@ export const useConversations = () => {
       setLoading(true);
       setError(null);
       
+      console.log('[FETCH] Fetching conversations from server...');
       const response = await fetch(`${API_BASE_URL}/api/conversations/?user_id=${USER_ID}`);
       if (!response.ok) {
         throw new Error(`Failed to fetch conversations: ${response.statusText}`);
       }
       
       const data = await response.json();
-      setConversations(data);
+      console.log(`[FETCH] Received ${data.length} conversations from server`);
+      
+      // Ensure no duplicates and sort by last message time
+      const uniqueConversations = data.reduce((acc: any[], conv: any) => {
+        if (!acc.find(existing => existing.id === conv.id)) {
+          acc.push(conv);
+        }
+        return acc;
+      }, []).sort((a: any, b: any) => 
+        new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
+      );
+      
+      console.log(`[FETCH] Setting ${uniqueConversations.length} unique conversations`);
+      setConversations(uniqueConversations);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch conversations');
-      console.error('Error fetching conversations:', err);
+      console.error('[FETCH] Error fetching conversations:', err);
     } finally {
       setLoading(false);
     }
@@ -154,29 +168,53 @@ export const useConversations = () => {
       setLoading(true);
       setError(null);
       
-      const response = await fetch(`${API_BASE_URL}/api/conversations/${conversationId}?user_id=${USER_ID}`, {
-        method: 'DELETE',
+      console.log(`[DELETE] Attempting to delete conversation: ${conversationId}`);
+      
+      // Optimistically update UI first
+      const originalConversations = conversations;
+      setConversations(prev => {
+        const filtered = prev.filter(conv => conv.id !== conversationId);
+        console.log(`[DELETE] Optimistic update - before: ${prev.length}, after: ${filtered.length}`);
+        return filtered;
       });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to delete conversation: ${response.statusText}`);
-      }
-      
-      setConversations(prev => prev.filter(conv => conv.id !== conversationId));
       
       if (currentConversation?.id === conversationId) {
         setCurrentConversation(null);
       }
       
+      // Then make the API call
+      const response = await fetch(`${API_BASE_URL}/api/conversations/${conversationId}?user_id=${USER_ID}`, {
+        method: 'DELETE',
+      });
+      
+      if (!response.ok) {
+        // Revert optimistic update on error
+        console.error(`[DELETE] API call failed, reverting optimistic update`);
+        setConversations(originalConversations);
+        
+        const errorText = await response.text();
+        console.error('Delete response error:', response.status, errorText);
+        throw new Error(`Failed to delete conversation: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+      
+      const responseData = await response.json();
+      console.log(`[DELETE] API success:`, responseData);
+      console.log(`[DELETE] Successfully deleted conversation: ${conversationId}`);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete conversation');
-      console.error('Error deleting conversation:', err);
+      const errorMessage = err instanceof Error ? err.message : 'Failed to delete conversation';
+      setError(errorMessage);
+      console.error('[DELETE] Error deleting conversation:', err);
+      
+      // Refresh from server to ensure consistency after error
+      console.log('[DELETE] Refreshing conversations from server due to error');
+      fetchConversations();
+      
       return false;
     } finally {
       setLoading(false);
     }
-  }, [currentConversation]);
+  }, [conversations, currentConversation, fetchConversations]);
 
   // Add message to conversation
   const addMessage = useCallback(async (conversationId: string, role: 'user' | 'assistant' | 'system', content: string, metadata?: Record<string, any>) => {
@@ -230,8 +268,15 @@ export const useConversations = () => {
 
   // Load conversations on mount
   useEffect(() => {
+    console.log('[EFFECT] Initial conversations fetch on mount');
     fetchConversations();
   }, [fetchConversations]);
+
+  // Debug: Log when conversations state changes
+  useEffect(() => {
+    console.log(`[STATE] Conversations updated: ${conversations.length} conversations`, 
+      conversations.map(c => ({ id: c.id.slice(0, 8), title: c.title })));
+  }, [conversations]);
 
   return {
     conversations,

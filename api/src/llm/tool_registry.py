@@ -1,17 +1,17 @@
 # api/src/llm/tool_registry.py
 from typing import List, Callable, Dict, Any, Awaitable
 try:
-    from ..schemas import LeadSchema, ActionItemSchema, GeminiFunctionDeclaration, GeminiParameterSchema, GeminiTool, GLType  # For tool return type hints if needed
-    from ..mcp_tools.lead_tools import get_new_leads  # Assuming you'll create this file/function
-    from ..mcp_tools.action_item_tools import get_action_items  # Assuming you'll create this
-    from ..mcp_tools.followup_tools import get_urgent_followups  # Import urgent followups tool
+    from ..schemas import LeadSchema, ActionItemSchema, GeminiFunctionDeclaration, GeminiParameterSchema, GeminiTool, GLType, GeminiParameterProperty  # For tool return type hints if needed
+    from ..mcp_tools.lead_tools import get_new_leads
+    from ..mcp_tools.action_item_tools import get_action_items
+    from ..mcp_tools.followup_tools import get_urgent_followups
     # Import other tool functions
 except ImportError:
     # Fallback for direct execution
     import sys
     import os
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-    from schemas import LeadSchema, ActionItemSchema, GeminiFunctionDeclaration, GeminiParameterSchema, GeminiTool, GLType
+    from schemas import LeadSchema, ActionItemSchema, GeminiFunctionDeclaration, GeminiParameterSchema, GeminiTool, GLType, GeminiParameterProperty
     from mcp_tools.lead_tools import get_new_leads
     from mcp_tools.action_item_tools import get_action_items
     from mcp_tools.followup_tools import get_urgent_followups
@@ -20,21 +20,23 @@ except ImportError:
 
 get_new_leads_function_declaration = GeminiFunctionDeclaration(
     name="get_new_leads",
-    description="Fetches new, unread sales leads for the current user. Returns a list of leads or an empty list if none are found.",
+    description="Fetches recent sales leads for the current user, prioritized by recency. Includes full email content and context for each lead.",
     parameters=None  # No parameters needed for this tool
 )
 
 get_action_items_function_declaration = GeminiFunctionDeclaration(
     name="get_action_items",
-    description="Fetches new, unread action items for the current user. Returns a list of items or an empty list if none are found.",
+    description="Fetches action items for the current user, prioritized by priority level and recency. Includes full email content and context for each action item.",
     parameters=None  # No parameters needed for this tool
 )
 
 get_urgent_followups_function_declaration = GeminiFunctionDeclaration(
     name="get_urgent_followups",
-    description="Fetches new, unread urgent follow-ups for the current user. Returns a list of items or an empty list if none are found.",
+    description="Fetches urgent follow-ups for the current user, prioritized by urgency score and recency. Includes full email content and context for drafting responses.",
     parameters=None  # No parameters needed for this tool
 )
+
+# Removed complex email tools - the main tools now include all necessary context
 
 # --- BEST PRACTICE: Consolidate all function declarations into a single tool ---
 # While having a list of tools with one function each works, this is cleaner.
